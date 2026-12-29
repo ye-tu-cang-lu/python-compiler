@@ -349,6 +349,7 @@ print(p)</textarea>
           <button type="button" class="head-btn" id="clearOutputBtn">清空</button>
         </div>
         <div id="output" aria-live="polite"><span class="placeholder">结果会显示在这里。首次加载 Python 和 numpy 需要下载，可能要等十几秒，请不要关掉页面。</span></div>
+      <div id="figures"></div>
       </section>
 
       <p class="note">代码在你自己的浏览器里运行，不会上传。变量在多次运行之间会保留，就像在交互式环境里一样；想从头开始，刷新页面即可。快捷键：Ctrl + Enter 运行。</p>
@@ -365,6 +366,7 @@ print(p)</textarea>
           mnist: 'from numpy import*\nX=random.rand(28,28)\nd=gradient\np=argmin([*b"+0GZe1hI-YUmra./_J&UyWxx=xq3f+2_e|#p&fw&0 &SsG-R.b%]Ho@9P"]**c_[11:21]@\nfft.irfftn(X*d(d(X))).T[:,:3].flat[:57])\nprint(p)',
           hello: 'print("你好，世界！")\nprint("这是 Python 在你的手机上运行的结果。")',
           loop: "total = 0\nfor i in range(1, 101):\n    total += i\nprint('1 加到 100 等于', total)",
+          plot: "import matplotlib.pyplot as plt\nimport numpy as np\nx = np.linspace(0, 10, 200)\nplt.plot(x, np.sin(x))\nplt.title('sin')\nplt.show()",
           numpy: "import numpy as np\n\na = np.array([1, 2, 3, 4, 5])\nprint('数组:', a)\nprint('平方:', a ** 2)\nprint('平均值:', a.mean())"
         };
 
@@ -463,8 +465,8 @@ print(p)</textarea>
                 return stdinQueue.length ? stdinQueue.shift() : null;
               }
             });
-            setStatus("loading", "正在加载 numpy…");
-            await pyodide.loadPackage("numpy");
+            setStatus("loading", "正在加载 numpy 和画图库…");
+            await pyodide.loadPackage(["numpy","matplotlib"]);
             ready = true;
             runBtn.disabled = false;
             runBtn.textContent = "▶ 运行";
@@ -515,6 +517,26 @@ print(p)</textarea>
             var msg = err && err.message ? err.message : String(err);
             appendOutput(msg.replace(/\s+$/, "") + "\n", "err");
           }
+          try {
+            var imgs = await pyodide.runPythonAsync(`
+import io, base64
+_out=[]
+try:
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as _plt
+    for _n in _plt.get_fignums():
+        _f=_plt.figure(_n); _b=io.BytesIO(); _f.savefig(_b,format="png",dpi=110,bbox_inches="tight")
+        _out.append(base64.b64encode(_b.getvalue()).decode())
+    _plt.close("all")
+except Exception:
+    pass
+_out`);
+            var arr = imgs.toJs(); imgs.destroy();
+            var figEl = document.getElementById("figures");
+            arr.forEach(function(b64){ var im=document.createElement("img"); im.src="data:image/png;base64,"+b64; im.style.maxWidth="100%"; im.style.display="block"; im.style.margin="10px auto"; figEl.appendChild(im); });
+            if (arr.length) outputCharsThisRun += 1;
+          } catch(e) {}
           var secs = ((performance.now() - start) / 1000).toFixed(2);
           if (!failed && outputCharsThisRun === 0) {
             appendOutput("（运行完成，没有输出）\n", "dim");
