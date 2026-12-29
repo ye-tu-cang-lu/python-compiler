@@ -638,7 +638,7 @@ _out`);
           toast("创作好了，点唱出来");
         });
         var lang="zh";
-        var dict={"⏹ 停止":"⏹ Stop","🎤 播放":"🎤 Play","保存歌曲":"Save song","导出歌曲":"Export song","🎙 录我的声音":"🎙 Record my voice","用我的声音唱":"Sing with my voice","保存结果":"Save result","复制结果":"Copy result","清空":"Clear","🎵 歌曲 ▾":"🎵 Song ▾","🎙 声音 ▾":"🎙 Voice ▾","✨ 创作 ▾":"✨ Create ▾","🖼 选图片":"🖼 Image","🧠 思考":"🧠 Think","变量滑杆（改完自动写入代码）":"Variable sliders","运行结果":"Output","就绪，可以运行":"Ready","运行":"Run","清空代码":"Clear","复制代码":"Copy","歌词创作（歌词写在上面的代码框）":"Lyrics (write in code box above)","🎤 唱出来（随机唱腔）":"🎤 Sing (random voice)","保存歌曲":"Save song","✨ 根据提示创作歌词和曲调":"✨ Create from prompt","分享网站":"Share","问题反馈":"Feedback"};
+        var dict={"⏹ 停止":"⏹ Stop","🎤 播放":"🎤 Play","保存歌曲":"Save song","导出歌曲":"Export song","🎙 录我的声音":"🎙 Record my voice","用我的声音唱":"Sing with my voice","保存结果":"Save result","复制结果":"Copy result","清空":"Clear","🎵 歌曲 ▾":"🎵 Song ▾","🎙 声音 ▾":"🎙 Voice ▾","✨ 创作 ▾":"✨ Create ▾","🖼 选图片":"🖼 Image","🎼 识别乐谱":"🎼 Score OCR","🧠 思考":"🧠 Think","变量滑杆（改完自动写入代码）":"Variable sliders","运行结果":"Output","就绪，可以运行":"Ready","运行":"Run","清空代码":"Clear","复制代码":"Copy","歌词创作（歌词写在上面的代码框）":"Lyrics (write in code box above)","🎤 唱出来（随机唱腔）":"🎤 Sing (random voice)","保存歌曲":"Save song","✨ 根据提示创作歌词和曲调":"✨ Create from prompt","分享网站":"Share","问题反馈":"Feedback"};
         document.getElementById("langBtn").addEventListener("click",function(){
           lang = lang==="zh" ? "en" : "zh";
           this.textContent = lang==="zh" ? "EN" : "中文";
@@ -1090,5 +1090,143 @@ document.addEventListener("click",function(e){
  if(stop){window.__singSM.stop();}
 },true);
 setBtn();
-})();</script></body>
+})();</script><script id="score-ocr">(function(){
+var imgLabel=document.getElementById("imgInput").parentElement;
+var label=document.createElement("label");label.className="secondary";
+label.style.cssText="display:inline-block;padding:10px 14px;border-radius:9999px;border:1px solid #888;cursor:pointer;margin:6px 4px 0 0;min-height:40px;box-sizing:border-box";
+label.innerHTML='🎼 识别乐谱<input type="file" id="scoreInput" accept="image/*,.pdf,application/pdf" style="display:none">';
+imgLabel.parentElement.insertBefore(label,imgLabel.nextSibling);
+var status=document.createElement("div");status.id="scoreStatus";
+status.style.cssText="font-size:13px;opacity:.85;margin-top:6px;line-height:1.5";
+status.textContent="🎼 可选乐谱图片/PDF：印刷简谱、清晰五线谱较好；手写/复杂总谱不准。首次识别需联网下载识别库。";
+label.parentElement.appendChild(status);
+function say(m){status.textContent=m;var s=document.getElementById("styleInfo");if(s)s.textContent=m;}
+function loadScript(src){return new Promise(function(res,rej){var sc=document.createElement("script");sc.src=src;sc.onload=res;sc.onerror=function(){rej(new Error("load fail "+src));};document.head.appendChild(sc);});}
+function fileToCanvases(file){
+  if(file.type==="application/pdf"||/\.pdf$/i.test(file.name)){
+    say("🎼 正在加载 PDF 库（首次需联网）…");
+    return loadScript("https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js").then(function(){
+      pdfjsLib.GlobalWorkerOptions.workerSrc="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+      return file.arrayBuffer();
+    }).then(function(buf){return pdfjsLib.getDocument({data:buf}).promise;}).then(function(pdf){
+      var n=Math.min(pdf.numPages,3),chain=Promise.resolve(),out=[];
+      for(var i=1;i<=n;i++)(function(pn){chain=chain.then(function(){return pdf.getPage(pn);}).then(function(page){
+        var vp=page.getViewport({scale:2});var c=document.createElement("canvas");
+        c.width=vp.width;c.height=vp.height;
+        return page.render({canvasContext:c.getContext("2d"),viewport:vp}).promise.then(function(){out.push(c);});
+      });})(i);
+      return chain.then(function(){return out;});
+    });
+  }
+  return new Promise(function(res,rej){
+    var img=new Image();
+    img.onload=function(){var sc=Math.min(1,1600/img.width);var c=document.createElement("canvas");
+      c.width=Math.round(img.width*sc);c.height=Math.round(img.height*sc);
+      c.getContext("2d").drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(img.src);res([c]);};
+    img.onerror=rej;img.src=URL.createObjectURL(file);
+  });
+}
+/* 五线谱启发式：找五线 -> 去线 -> 连通域找音符头 -> 纵坐标映射音级 1-7（C大调，底线E=3） */
+function staffNotes(canvas){
+  var W=Math.min(canvas.width,1000),sc=W/canvas.width,H=Math.round(canvas.height*sc);
+  var c=document.createElement("canvas");c.width=W;c.height=H;
+  var ctx=c.getContext("2d");ctx.drawImage(canvas,0,0,W,H);
+  var d=ctx.getImageData(0,0,W,H).data,dark=new Uint8Array(W*H),rowCount=new Int32Array(H);
+  for(var y=0;y<H;y++)for(var x=0;x<W;x++){var i=(y*W+x)*4;
+    if(d[i]*0.3+d[i+1]*0.59+d[i+2]*0.11<160){dark[y*W+x]=1;rowCount[y]++;}}
+  var lines=[],y0=-1;
+  for(var y2=0;y2<=H;y2++){
+    var isLine=y2<H&&rowCount[y2]>W*0.35;
+    if(isLine&&y0<0)y0=y2;
+    if(!isLine&&y0>=0){lines.push((y0+y2-1)/2);y0=-1;}
+  }
+  var systems=[];
+  for(var a=0;a+4<lines.length;a++){
+    var sp=(lines[a+4]-lines[a])/4;
+    if(sp<6||sp>60)continue;
+    var ok=true;
+    for(var k=0;k<4;k++){var gap=lines[a+k+1]-lines[a+k];if(Math.abs(gap-sp)>sp*0.35)ok=false;}
+    if(ok){systems.push({top:lines[a],bottom:lines[a+4],sp:sp});a+=4;}
+  }
+  if(!systems.length)return null;
+  var lineRow=new Uint8Array(H);
+  lines.forEach(function(ly){for(var yy=Math.max(0,Math.round(ly)-1);yy<=Math.min(H-1,Math.round(ly)+1);yy++)lineRow[yy]=1;});
+  var seen=new Uint8Array(W*H),notes=[];
+  for(var s=0;s<systems.length;s++){
+    var sys=systems[s],yMin=Math.max(0,Math.round(sys.top-sys.sp*2.5)),yMax=Math.min(H-1,Math.round(sys.bottom+sys.sp*2.5)),blobs=[];
+    for(var yy2=yMin;yy2<=yMax;yy2++)for(var xx=0;xx<W;xx++){
+      var idx=yy2*W+xx;
+      if(!dark[idx]||seen[idx]||lineRow[yy2])continue;
+      var stack=[idx],seenCount=0,minX=xx,maxX=xx,minY=yy2,maxY=yy2,sumY=0;
+      seen[idx]=1;
+      while(stack.length){
+        var p=stack.pop(),px=p%W,py=(p/W)|0;seenCount++;sumY+=py;
+        if(px<minX)minX=px;if(px>maxX)maxX=px;if(py<minY)minY=py;if(py>maxY)maxY=py;
+        var nb=[p-1,p+1,p-W,p+W];
+        for(var q=0;q<4;q++){var np=nb[q];if(np<0||np>=W*H)continue;
+          var nx=np%W,ny=(np/W)|0;
+          if(Math.abs(nx-px)>1||ny<yMin||ny>yMax||lineRow[ny])continue;
+          if(dark[np]&&!seen[np]){seen[np]=1;stack.push(np);}}
+      }
+      var bw=maxX-minX+1,bh=maxY-minY+1;
+      if(bw>=sys.sp*0.45&&bw<=sys.sp*2.0&&bh>=sys.sp*0.4&&bh<=sys.sp*1.7&&seenCount>=bw*bh*0.35)
+        blobs.push({x:(minX+maxX)/2,cy:sumY/seenCount});
+    }
+    blobs.sort(function(m,n){return m.x-n.x;});
+    var lastX=-1e9;
+    blobs.forEach(function(b){
+      if(b.x-lastX<sys.sp*0.7)return;lastX=b.x;
+      var steps=Math.round((sys.bottom-b.cy)/(sys.sp/2));
+      notes.push(((2+steps)%7+7)%7+1);
+    });
+  }
+  return notes;
+}
+function ocr(canvases){
+  say("🎼 正在加载 OCR 库（首次需联网，中文包较大）…");
+  return loadScript("https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js").then(function(){
+    var chain=Promise.resolve(),texts=[];
+    canvases.forEach(function(c){chain=chain.then(function(){
+      say("🎼 OCR 识别中…");
+      return Tesseract.recognize(c,"chi_sim+eng");
+    }).then(function(r){texts.push(r.data.text||"");});});
+    return chain.then(function(){return texts.join("\n");});
+  });
+}
+document.getElementById("scoreInput").addEventListener("change",function(){
+  var file=this.files[0];this.value="";if(!file)return;
+  say("🎼 读取乐谱中…");
+  fileToCanvases(file).then(function(canvases){
+    var staff=[];
+    canvases.forEach(function(c){try{var n=staffNotes(c);if(n)staff=staff.concat(n);}catch(e){}});
+    return ocr(canvases).then(function(text){return{text:text,staff:staff};})
+      .catch(function(){return{text:"",staff:staff,ocrFail:true};});
+  }).then(function(r){
+    var lines=r.text.split("\n").map(function(l){return l.trim();}).filter(Boolean);
+    var digitLines=[],lyricLines=[];
+    lines.forEach(function(l){
+      var digits=l.match(/[1-7]/g)||[],compact=l.replace(/\s/g,"");
+      if(digits.length>=3&&digits.length>=compact.length*0.5)digitLines.push(digits.join(" "));
+      else if(/[\u4e00-\u9fff]/.test(l))lyricLines.push(l.replace(/[^\u4e00-\u9fff，。！？、\s]/g,"").trim());
+    });
+    var ocrDigits=digitLines.join(" ").split(/\s+/).filter(Boolean);
+    var score,src;
+    if(ocrDigits.length>=4){score=ocrDigits;src="简谱 OCR";}
+    else if(r.staff.length>=4){score=r.staff.map(String);src="五线谱音符头估算";}
+    else if(ocrDigits.length){score=ocrDigits;src="简谱 OCR（较少）";}
+    else{score=[];src="未识别到音符";}
+    var grouped=[];
+    for(var i=0;i<score.length;i+=16)grouped.push(score.slice(i,i+16).join(" "));
+    var out=lyricLines.filter(Boolean).slice(0,8).concat(grouped).join("\n");
+    if(!out)out=r.text.trim();
+    if(out)document.getElementById("code").value=out;
+    var msg="🎼 识别完成（"+src+"，"+score.length+" 个音）已填入代码框，可点「🎵 去音乐盒播放」。";
+    if(!r.staff.length&&ocrDigits.length<4)msg+="未检测到清晰五线谱。";
+    if(r.ocrFail)msg+="OCR 库加载失败，仅用五线谱估算。";
+    msg+="印刷简谱/清晰五线谱较好，手写/复杂总谱不准，请核对数字。";
+    say(msg);
+  }).catch(function(e){say("🎼 识别失败："+(e&&e.message||e)+"。请换清晰图片/PDF，或检查网络（首次需联网下载识别库）。");});
+});
+})();</script>
+</body>
 </html>
