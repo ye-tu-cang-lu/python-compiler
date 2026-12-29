@@ -294,6 +294,10 @@
         .secondary { flex: 1 1 0; padding: 10px 8px; white-space: nowrap; }
         .card-head .meta { display: none; }
       }
+          .card{border-radius:16px}
+      textarea#code{font-size:15px;line-height:1.55}
+      .toolbar button{min-height:48px;font-size:16px}
+      details.stdin{opacity:.92}
     </style>
   </head>
   <body>
@@ -528,7 +532,16 @@ print(p)</textarea>
           } catch (err) {
             failed = true;
             var msg = err && err.message ? err.message : String(err);
-            appendOutput(msg.replace(/\s+$/, "") + "\n", "err");
+                        var zh = msg
+              .replace(/NameError: name '([^']+)' is not defined/g, "名字错误：'$1' 还没有定义，先给它赋值")
+              .replace(/SyntaxError: invalid syntax/g, "语法错误：这行写法不对，检查括号和冒号")
+              .replace(/IndentationError:.*/g, "缩进错误：每行前面的空格要对齐")
+              .replace(/TypeError:.*/g, "类型错误：数据类型对不上")
+              .replace(/ValueError:.*/g, "数值错误：填的值不对")
+              .replace(/ZeroDivisionError:.*/g, "不能除以 0")
+              .replace(/IndexError:.*/g, "下标越界：列表里没有这个位置")
+              .replace(/ModuleNotFoundError: No module named '([^']+)'/g, "没有这个库：'$1'");
+            appendOutput(zh.replace(/\s+$/, "") + "\n", "err");
           }
           try {
             var imgs = await pyodide.runPythonAsync(`
