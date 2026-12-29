@@ -573,9 +573,9 @@ _out`);
             if (arr.length > 1) {
               var im=document.createElement("img"); im.style.maxWidth="100%"; im.style.display="block"; im.style.margin="10px auto"; figEl.appendChild(im);
               var fi=0; im.src="data:image/png;base64,"+arr[0];
-              var timer=setInterval(function(){ fi=(fi+1)%arr.length; im.src="data:image/png;base64,"+arr[fi]; },120);
+              var timer=setInterval(function(){ fi=(fi+1)%arr.length; im.src="data:image/png;base64,"+arr[fi]; },1000);
               im.title="点击暂停/继续"; im.style.cursor="pointer";
-              im.addEventListener("click",function(){ if(timer){clearInterval(timer);timer=null;} else {timer=setInterval(function(){ fi=(fi+1)%arr.length; im.src="data:image/png;base64,"+arr[fi]; },120);} });
+              im.addEventListener("click",function(){ if(timer){clearInterval(timer);timer=null;} else {timer=setInterval(function(){ fi=(fi+1)%arr.length; im.src="data:image/png;base64,"+arr[fi]; },1000);} });
               var cap=document.createElement("div"); cap.textContent="动画 "+arr.length+" 帧，点击暂停/继续"; cap.style.textAlign="center"; cap.style.opacity=".7"; figEl.appendChild(cap);
             } else {
               arr.forEach(function(b64){ var im2=document.createElement("img"); im2.src="data:image/png;base64,"+b64; im2.style.maxWidth="100%"; im2.style.display="block"; im2.style.margin="10px auto"; figEl.appendChild(im2); });
