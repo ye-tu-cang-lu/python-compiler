@@ -907,6 +907,25 @@ _out`);
           };
           document.getElementById("code").addEventListener("input",window.__drawSmooth);
         })();
+        (function(){
+          var b=document.createElement("button"); b.type="button"; b.className="secondary"; b.textContent="保存结果";
+          b.style.cssText="padding:6px 10px;font-size:13px;border-radius:10px;margin:4px";
+          b.addEventListener("click",function(){
+            var text=document.getElementById("output").innerText;
+            var a=document.createElement("a");
+            a.href=URL.createObjectURL(new Blob([text],{type:"text/plain;charset=utf-8"}));
+            a.download="运行结果.txt"; a.click();
+            var imgs=document.querySelectorAll("#figures img, img");
+            imgs.forEach(function(im,i){
+              if(im.src.indexOf("data:image")===0){
+                var l=document.createElement("a"); l.href=im.src; l.download="结果图"+(i+1)+".png"; l.click();
+              }
+            });
+            toast("结果已保存");
+          });
+          var out=document.getElementById("output");
+          if(out) out.parentElement.insertBefore(b,out);
+        })();
         runBtn.addEventListener("click", run);
         retryBtn.addEventListener("click", function () { location.reload(); });
 
