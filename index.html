@@ -836,6 +836,15 @@ _out`);
           });
           document.querySelectorAll("button").forEach(function(b){ if(b.textContent.indexOf("ℹ️")>=0) b.style.display="none"; });
         })();
+        (function(){
+          document.querySelectorAll(".chip,button").forEach(function(el){
+            var t=el.textContent;
+            if(t.indexOf("MNIST")>=0||t.indexOf("你好，世界")>=0||t.indexOf("循环计算")>=0||t.indexOf("numpy 数组")>=0) el.style.display="none";
+          });
+          document.querySelectorAll("*").forEach(function(el){
+            if(el.children.length===0 && el.textContent.trim()==="示例：") el.style.display="none";
+          });
+        })();
         runBtn.addEventListener("click", run);
         retryBtn.addEventListener("click", function () { location.reload(); });
 
