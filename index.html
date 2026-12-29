@@ -818,6 +818,16 @@ _out`);
             if(el.textContent.indexOf("歌词创作")>=0){ el.closest("section").style.display="none"; }
           });
         })();
+        (function(){
+          var sing=document.getElementById("singBtn");
+          if(sing) sing.style.display="none";
+          runBtn.textContent="▶ 运行 / 播放";
+          runBtn.addEventListener("click",function(){
+            var text=document.getElementById("code").value.trim();
+            var isCode=/^(import|from|print|for|def|if|while)\b/m.test(text);
+            if(!isCode && text && sing){ sing.click(); }
+          },true);
+        })();
         runBtn.addEventListener("click", run);
         retryBtn.addEventListener("click", function () { location.reload(); });
 
