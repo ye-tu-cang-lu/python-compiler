@@ -348,7 +348,7 @@ print(p)</textarea>
       <section class="card">
         <div class="card-head"><span>歌词创作（歌词写在上面的代码框）</span></div>
         <div class="toolbar"><label class="secondary" style="display:inline-block;padding:10px 14px;border-radius:10px;border:1px solid #888;cursor:pointer">🖼 选图片<input type="file" id="imgInput" accept="image/*" style="display:none"></label><button type="button" class="secondary" id="thinkBtn">🧠 思考</button><button type="button" class="secondary" id="genSongBtn">✨ 根据提示创作歌词和曲调</button></div>
-        <div class="toolbar"><button type="button" class="secondary" id="stopBtn">⏹ 停止</button><button type="button" id="singBtn">🎤 唱出来（随机唱腔）</button><button type="button" class="secondary" id="saveSongBtn">保存歌曲</button><button type="button" class="secondary" id="exportBtn">导出歌曲</button><div id="styleInfo" style="text-align:center;opacity:.75;margin-top:6px"></div></div>
+        <div class="toolbar"><button type="button" class="secondary" id="stopBtn">⏹ 停止</button><button type="button" id="singBtn">🎤 唱出来（随机唱腔）</button><button type="button" class="secondary" id="saveSongBtn">保存歌曲</button><button type="button" class="secondary" id="exportBtn">导出歌曲</button><button type="button" class="secondary" id="recBtn">🎙 录我的声音</button><div id="styleInfo" style="text-align:center;opacity:.75;margin-top:6px"></div></div>
       </section>
 
       <details class="stdin">
@@ -702,7 +702,7 @@ _out`);
         (function(){
           var codeEl=document.getElementById("code");
           var card=codeEl.closest("section")||codeEl.parentElement;
-          document.querySelectorAll("#singBtn,#stopBtn,#saveSongBtn,#exportBtn,#genSongBtn,#thinkBtn,#imgInput").forEach(function(el){
+          document.querySelectorAll("#singBtn,#stopBtn,#saveSongBtn,#exportBtn,#recBtn,#genSongBtn,#thinkBtn,#imgInput").forEach(function(el){
             var node=el.id==="imgInput"?el.parentElement:el;
             card.appendChild(node);
             node.style.margin="6px 4px 0 0";
@@ -734,6 +734,24 @@ _out`);
           a.href=URL.createObjectURL(new Blob([wav.buffer],{type:"audio/wav"}));
           a.download="我的歌曲.wav";a.click();
           toast("歌曲已导出");
+        });
+        var recorder=null, chunks=[];
+        document.getElementById("recBtn").addEventListener("click", function(){
+          var btn=this;
+          if(recorder && recorder.state==="recording"){ recorder.stop(); btn.textContent="🎙 录我的声音"; return; }
+          navigator.mediaDevices.getUserMedia({audio:true}).then(function(stream){
+            chunks=[]; recorder=new MediaRecorder(stream);
+            recorder.ondataavailable=function(e){chunks.push(e.data);};
+            recorder.onstop=function(){
+              stream.getTracks().forEach(function(t){t.stop();});
+              var blob=new Blob(chunks,{type:recorder.mimeType});
+              var a=document.createElement("a");
+              a.href=URL.createObjectURL(blob); a.download="我的声音.webm"; a.click();
+              toast("录音已保存");
+            };
+            recorder.start(); btn.textContent="⏹ 停止录音";
+            toast("正在录，再点一次停止");
+          }).catch(function(){ toast("麦克风权限被拒绝"); });
         });
         runBtn.addEventListener("click", run);
         retryBtn.addEventListener("click", function () { location.reload(); });
