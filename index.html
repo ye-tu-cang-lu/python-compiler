@@ -1233,9 +1233,14 @@ var b=document.createElement("button");b.type="button";b.className="secondary";b
 b.style.cssText="padding:6px 10px;font-size:13px;border-radius:10px;margin:4px";
 b.addEventListener("click",function(){
   var text=document.getElementById("code").value;
-  var notes=text.match(/[1-7]/g);
-  var score=notes?notes.join(" "):"1 1 5 5 6 6 5 -";
-  var lyrics=text.split("\n").filter(function(l){return /[\u4e00-\u9fff]/.test(l);}).join(" ");
+  var lines=text.split("\n");
+  var notes=[];
+  lines.forEach(function(l){var t=l.trim();if(/^[0-9\s\|\-\.]+$/.test(t)&&/[1-7]/.test(t))notes=notes.concat(t.match(/[1-7]/g)||[]);});
+  var han=(text.match(/[\u4e00-\u9fff]/g)||[]);
+  if(han.length&&notes.length>han.length)notes=notes.slice(0,han.length);
+  while(han.length&&notes.length<han.length)notes.push(notes[notes.length-1]||"1");
+  var score=notes.length?notes.join(" "):"1 1 5 5 6 6 5 -";
+  var lyrics=han.join(" ");
   location.href="https://ye-tu-cang-lu.github.io/pinyin-singing-lab/?score="+encodeURIComponent(score)+"&lyrics="+encodeURIComponent(lyrics);
 });
 var bar=document.querySelector("[style*='sticky']");if(bar)bar.appendChild(b);
