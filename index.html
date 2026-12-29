@@ -467,6 +467,7 @@ print(p)</textarea>
             });
             setStatus("loading", "正在加载 numpy 和画图库…");
             await pyodide.loadPackage(["numpy","matplotlib"]);
+            await pyodide.runPythonAsync("import matplotlib; matplotlib.use('Agg'); import matplotlib.pyplot as _p; _p.show=lambda *a,**k: None");
             ready = true;
             runBtn.disabled = false;
             runBtn.textContent = "▶ 运行";
