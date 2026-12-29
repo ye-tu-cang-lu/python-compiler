@@ -926,6 +926,28 @@ _out`);
           var out=document.getElementById("output");
           if(out) out.parentElement.insertBefore(b,out);
         })();
+        (function(){
+          var dictWords={
+            "冬天":["雪花","寒风","暖阳","炉火","围巾","冰河"],
+            "家乡":["老屋","炊烟","小桥","田野","母亲","归途"],
+            "爱情":["心跳","月光","拥抱","眼泪","承诺","远方"],
+            "梦想":["翅膀","星辰","远方","勇气","光芒","飞翔"],
+            "雪人":["围巾","胡萝卜","雪地","阳光","融化","陪伴"],
+            "西安":["城墙","雁塔","钟楼","羊肉泡","长安","古都"]
+          };
+          var b=document.createElement("button"); b.type="button"; b.className="secondary"; b.textContent="📖 词典创作";
+          b.style.cssText="padding:6px 10px;font-size:13px;border-radius:10px;margin:4px";
+          b.addEventListener("click",function(){
+            var kw=document.getElementById("code").value.trim().split("\n")[0].trim().slice(0,6)||"冬天";
+            var words=dictWords[kw]||["清风","明月","远方","归途","光芒","陪伴"];
+            function pick(){return words[Math.floor(Math.random()*words.length)];}
+            var lines=[kw+"里有"+pick()+"和"+pick(),pick()+"陪着"+pick()+"慢慢走","慌啥子嘛慢慢来",pick()+"总会等到"+pick()];
+            document.getElementById("code").value=lines.join("\n");
+            toast("词典歌词创作好了");
+          });
+          var bar=document.querySelector("[style*='sticky']");
+          if(bar) bar.appendChild(b);
+        })();
         runBtn.addEventListener("click", run);
         retryBtn.addEventListener("click", function () { location.reload(); });
 
