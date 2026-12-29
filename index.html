@@ -990,7 +990,7 @@ _out`);
             var text=document.getElementById("code").value;
             var notes=text.match(/[1-7](\s|-)*/g);
             var score=notes?notes.join(" "):"1 1 5 5 6 6 5 -";
-            if(confirm("复制乐谱并跳转到音乐盒播放？")){
+            {
               try{navigator.clipboard.writeText(score);}catch(e){}
               location.href="https://ye-tu-cang-lu.github.io/music-box/?score="+encodeURIComponent(score);
             }
