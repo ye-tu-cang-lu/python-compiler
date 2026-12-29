@@ -832,6 +832,15 @@ _out`);
           var sing=document.getElementById("singBtn"), stop=document.getElementById("stopBtn");
           [sing,stop].forEach(function(el){ if(el){ el.style.cssText="display:inline-block;margin:6px 4px;padding:12px 18px;font-size:16px"; runBtn.parentElement.appendChild(el);} });
         })();
+        (function(){
+          document.querySelectorAll("p,summary,.card-head").forEach(function(el){
+            var t=el.textContent;
+            if(t.indexOf("在手机浏览器")>=0||t.indexOf("歌词创作")>=0||t.indexOf("输入数据")>=0||t.indexOf("运行结果")>=0){
+              if(t.indexOf("运行结果")<0) el.style.display="none";
+            }
+          });
+          document.querySelectorAll("button").forEach(function(b){ if(b.textContent.indexOf("ℹ️")>=0) b.style.display="none"; });
+        })();
         runBtn.addEventListener("click", run);
         retryBtn.addEventListener("click", function () { location.reload(); });
 
