@@ -340,8 +340,8 @@ print(p)</textarea>
       </div>
 
       <section class="card">
-        <div class="card-head"><span>歌词输入</span></div>
-        <input id="songPrompt" placeholder="输入提示词，例如：冬天、家乡、雪人" style="width:100%;box-sizing:border-box;font-size:16px;padding:10px;border-radius:10px;margin-bottom:8px"><div class="toolbar"><button type="button" class="secondary" id="genSongBtn">✨ 根据提示创作歌词和曲调</button></div><textarea id="lyrics" rows="3" placeholder="输入歌词，每行一句，例如：&#10;慌啥子嘛慢慢来&#10;太阳下山有月亮爬上来" style="width:100%;box-sizing:border-box;font-size:16px;padding:10px;border-radius:10px"></textarea>
+        <div class="card-head"><span>歌词创作（歌词写在上面的代码框）</span></div>
+        <input id="songPrompt" placeholder="输入提示词，例如：冬天、家乡、雪人" style="width:100%;box-sizing:border-box;font-size:16px;padding:10px;border-radius:10px;margin-bottom:8px"><div class="toolbar"><button type="button" class="secondary" id="genSongBtn">✨ 根据提示创作歌词和曲调</button></div>
         <div class="toolbar"><button type="button" id="singBtn">🎤 唱出来（随机唱腔）</button><button type="button" class="secondary" id="saveSongBtn">保存歌曲</button><div id="styleInfo" style="text-align:center;opacity:.75;margin-top:6px"></div></div>
       </section>
 
@@ -593,7 +593,7 @@ _out`);
         }
 
         document.getElementById("singBtn").addEventListener("click", function () {
-          var text = document.getElementById("lyrics").value.trim();
+          var text = document.getElementById("code").value.trim();
           if (!text) { toast("先输入歌词"); return; }
           var lines = text.split("\n").filter(function(l){return l.trim();});
           var styles=[{n:"清亮女声",pitch:1.6,rate:1.0,base:1.4,wave:"sine"},{n:"低沉男声",pitch:0.6,rate:0.85,base:0.7,wave:"triangle"},{n:"童声",pitch:1.9,rate:1.1,base:1.7,wave:"sine"},{n:"戏腔",pitch:1.4,rate:0.75,base:1.2,wave:"sawtooth"},{n:"民谣",pitch:1.0,rate:0.95,base:1.0,wave:"triangle"},{n:"摇滚",pitch:0.9,rate:1.15,base:0.9,wave:"square"}];
@@ -616,7 +616,7 @@ _out`);
           toast("正在唱…");
         });
         document.getElementById("saveSongBtn").addEventListener("click", function () {
-          var text=document.getElementById("lyrics").value.trim();
+          var text=document.getElementById("code").value.trim();
           if(!text){toast("先输入歌词");return;}
           var data="歌词:\n"+text+"\n\n唱腔: "+(window.__lastStyle||"未唱")+"\n保存时间: "+new Date().toLocaleString();
           try{localStorage.setItem("savedSong",data);}catch(e){}
@@ -632,7 +632,7 @@ _out`);
           var end=["日子慢慢好起来","明天会更亮堂","一步一步往前走","笑容挂在脸上"];
           function pick(a){return a[Math.floor(Math.random()*a.length)];}
           var lines=[pick(open)+kw, pick(mid)+kw+"的模样", kw+"啊"+kw+"慢慢来", pick(end)];
-          document.getElementById("lyrics").value=lines.join("\n");
+          document.getElementById("code").value=lines.join("\n");
           toast("创作好了，点唱出来");
         });
         runBtn.addEventListener("click", run);
