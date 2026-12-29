@@ -484,6 +484,9 @@ print(p)</textarea>
               o.connect(g); g.connect(ctx.destination); o.start(t); o.stop(t+dur);
               window.__nextTone = (t - ctx.currentTime) + dur;
             });
+            pyodide.globals.set("speak", function(text) {
+              try { var u=new SpeechSynthesisUtterance(text); u.lang="zh-CN"; u.rate=0.95; speechSynthesis.speak(u); } catch(e){}
+            });
             ready = true;
             runBtn.disabled = false;
             runBtn.textContent = "▶ 运行";
