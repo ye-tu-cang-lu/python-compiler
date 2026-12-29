@@ -820,13 +820,17 @@ _out`);
         })();
         (function(){
           var sing=document.getElementById("singBtn");
-          if(sing) sing.style.display="none";
-          runBtn.textContent="▶ 运行 / 播放";
+          if(sing){sing.style.display="";sing.textContent="🎤 播放";}
+          runBtn.textContent="▶ 运行";
           runBtn.addEventListener("click",function(ev){
             var text=document.getElementById("code").value.trim();
             var isCode=/^(import|from|print|for|def|if|while)\b/m.test(text);
-            if(!isCode && text && sing){ ev.stopImmediatePropagation(); sing.click(); }
+            
           },true);
+        })();
+        (function(){
+          var sing=document.getElementById("singBtn"), stop=document.getElementById("stopBtn");
+          [sing,stop].forEach(function(el){ if(el){ el.style.cssText="display:inline-block;margin:6px 4px;padding:12px 18px;font-size:16px"; runBtn.parentElement.appendChild(el);} });
         })();
         runBtn.addEventListener("click", run);
         retryBtn.addEventListener("click", function () { location.reload(); });
