@@ -958,6 +958,23 @@ _out`);
             if(b.textContent.indexOf("词典创作")>=0) b.style.display="none";
           });
         })();
+        (function(){
+          var b=document.createElement("button"); b.type="button"; b.className="secondary"; b.textContent="🎼 转乐谱";
+          b.style.cssText="padding:6px 10px;font-size:13px;border-radius:10px;margin:4px";
+          b.addEventListener("click",function(){
+            var text=document.getElementById("code").value.trim();
+            if(!text){toast("先写歌词");return;}
+            var scale=[1,2,3,5,6,5,3,2];
+            var out=text.split("\n").map(function(line,li){
+              var notes=line.split("").map(function(ch,i){return scale[(ch.charCodeAt(0)+li+i)%scale.length];}).join(" ");
+              return line+"\n"+notes+" -";
+            }).join("\n");
+            document.getElementById("code").value=out;
+            toast("乐谱生成了，数字是简谱");
+          });
+          var bar=document.querySelector("[style*='sticky']");
+          if(bar) bar.appendChild(b);
+        })();
         runBtn.addEventListener("click", run);
         retryBtn.addEventListener("click", function () { location.reload(); });
 
