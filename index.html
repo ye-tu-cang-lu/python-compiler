@@ -468,6 +468,18 @@ print(p)</textarea>
             setStatus("loading", "正在加载 numpy 和画图库…");
             await pyodide.loadPackage(["numpy","matplotlib"]);
             await pyodide.runPythonAsync("import matplotlib; matplotlib.use('Agg'); import matplotlib.pyplot as _p; _p.show=lambda *a,**k: None");
+            window.__audioCtx = null;
+            pyodide.globals.set("play_tone", function(freq, dur) {
+              dur = dur || 0.5;
+              if (!window.__audioCtx) window.__audioCtx = new (window.AudioContext||window.webkitAudioContext)();
+              var ctx = window.__audioCtx, t = ctx.currentTime + (window.__nextTone||0);
+              if (t < ctx.currentTime) t = ctx.currentTime;
+              var o = ctx.createOscillator(), g = ctx.createGain();
+              o.frequency.value = freq; o.type = "sine";
+              g.gain.setValueAtTime(0.25, t); g.gain.exponentialRampToValueAtTime(0.001, t+dur);
+              o.connect(g); g.connect(ctx.destination); o.start(t); o.stop(t+dur);
+              window.__nextTone = (t - ctx.currentTime) + dur;
+            });
             ready = true;
             runBtn.disabled = false;
             runBtn.textContent = "▶ 运行";
