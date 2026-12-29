@@ -681,6 +681,19 @@ _out`);
             var color = r>g&&r>b?"晚霞的红":g>b?"田野的绿":"天空的蓝";
             var lines=["照片里是"+color+"的"+mood,"我把这一刻唱成歌","慢慢来别慌张","日子会一天天亮堂"];
             document.getElementById("code").value=lines.join("\n");
+            document.getElementById("styleInfo").textContent="🖼 正在识别图片内容…";
+            function loadScript(src){return new Promise(function(res,rej){var sc=document.createElement("script");sc.src=src;sc.onload=res;sc.onerror=rej;document.head.appendChild(sc);});}
+            loadScript("https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.17.0/dist/tf.min.js")
+            .then(function(){return loadScript("https://cdn.jsdelivr.net/npm/@tensorflow-models/mobilenet@2.1.0/dist/mobilenet.min.js");})
+            .then(function(){return mobilenet.load();})
+            .then(function(model){return model.classify(img);})
+            .then(function(pred){
+              var name=pred&&pred[0]?pred[0].className.split(",")[0]:"风景";
+              var lines2=["照片里有"+name,"是"+color+"的"+mood,"我把这一刻唱成歌","慢慢来别慌张"];
+              document.getElementById("code").value=lines2.join("\n");
+              document.getElementById("styleInfo").textContent="🖼 识别到："+name+"，歌词已更新，点唱出来";
+            }).catch(function(){ document.getElementById("styleInfo").textContent="🖼 识别失败，已用颜色歌词"; });
+            document.getElementById("code").value=lines.join("\n");
             document.getElementById("styleInfo").textContent="🖼 已根据图片生成歌词，点唱出来";
             toast("图片歌词生成好了");
           };
