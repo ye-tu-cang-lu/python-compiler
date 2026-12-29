@@ -300,7 +300,7 @@
       details.stdin{opacity:.92}
     </style>
   </head>
-  <body>
+  <body><button id="langBtn" style="position:fixed;top:10px;right:10px;z-index:99;padding:8px 14px;border-radius:20px;border:1px solid #888;background:#fff;color:#111">EN</button>
     <main>
       <div class="intro">
         <p><strong>在手机浏览器里直接运行 Python</strong>，已预装 numpy。下面这段代码已经填好，等状态变成「就绪」后点绿色「运行」即可。首次打开需要联网下载运行环境，之后浏览器会缓存，断网也能打开运行（清掉浏览器缓存后需重新联网加载一次）。</p>
@@ -634,6 +634,17 @@ _out`);
           var lines=[pick(open)+kw, pick(mid)+kw+"的模样", kw+"啊"+kw+"慢慢来", pick(end)];
           document.getElementById("code").value=lines.join("\n");
           toast("创作好了，点唱出来");
+        });
+        var lang="zh";
+        var dict={"运行":"Run","清空代码":"Clear","复制代码":"Copy","歌词创作（歌词写在上面的代码框）":"Lyrics (write in code box above)","🎤 唱出来（随机唱腔）":"🎤 Sing (random voice)","保存歌曲":"Save song","✨ 根据提示创作歌词和曲调":"✨ Create from prompt","分享网站":"Share","问题反馈":"Feedback"};
+        document.getElementById("langBtn").addEventListener("click",function(){
+          lang = lang==="zh" ? "en" : "zh";
+          this.textContent = lang==="zh" ? "EN" : "中文";
+          document.querySelectorAll("button,span,a").forEach(function(el){
+            var t=el.textContent.trim();
+            if(lang==="en" && dict[t]){ el.dataset.zh=t; el.textContent=dict[t]; }
+            else if(lang==="zh" && el.dataset.zh){ el.textContent=el.dataset.zh; }
+          });
         });
         runBtn.addEventListener("click", run);
         retryBtn.addEventListener("click", function () { location.reload(); });
