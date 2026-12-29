@@ -1215,9 +1215,14 @@ document.getElementById("scoreInput").addEventListener("change",function(){
     else if(r.staff.length>=4){score=r.staff.map(String);src="五线谱音符头估算";}
     else if(ocrDigits.length){score=ocrDigits;src="简谱 OCR（较少）";}
     else{score=[];src="未识别到音符";}
-    var grouped=[];
-    for(var i=0;i<score.length;i+=16)grouped.push(score.slice(i,i+16).join(" "));
-    var out=lyricLines.filter(Boolean).slice(0,8).concat(grouped).join("\n");
+    var pairs=[],li=0;
+    digitLines.forEach(function(dl){
+      pairs.push(dl);
+      if(li<lyricLines.length)pairs.push(lyricLines[li++]);
+    });
+    while(li<lyricLines.length)pairs.push(lyricLines[li++]);
+    var out=pairs.join("\n");
+    if(!digitLines.length){var grouped=[];for(var i=0;i<score.length;i+=16)grouped.push(score.slice(i,i+16).join(" "));out=lyricLines.filter(Boolean).slice(0,8).concat(grouped).join("\n");}
     if(!out)out=r.text.trim();
     if(out)document.getElementById("code").value=out;
     var msg="🎼 识别完成（"+src+"，"+score.length+" 个音）已填入代码框，可点「🎵 去音乐盒播放」。";
