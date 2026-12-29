@@ -341,7 +341,7 @@ print(p)</textarea>
 
       <section class="card">
         <div class="card-head"><span>歌词输入</span></div>
-        <textarea id="lyrics" rows="3" placeholder="输入歌词，每行一句，例如：&#10;慌啥子嘛慢慢来&#10;太阳下山有月亮爬上来" style="width:100%;box-sizing:border-box;font-size:16px;padding:10px;border-radius:10px"></textarea>
+        <input id="songPrompt" placeholder="输入提示词，例如：冬天、家乡、雪人" style="width:100%;box-sizing:border-box;font-size:16px;padding:10px;border-radius:10px;margin-bottom:8px"><div class="toolbar"><button type="button" class="secondary" id="genSongBtn">✨ 根据提示创作歌词和曲调</button></div><textarea id="lyrics" rows="3" placeholder="输入歌词，每行一句，例如：&#10;慌啥子嘛慢慢来&#10;太阳下山有月亮爬上来" style="width:100%;box-sizing:border-box;font-size:16px;padding:10px;border-radius:10px"></textarea>
         <div class="toolbar"><button type="button" id="singBtn">🎤 唱出来（随机唱腔）</button><button type="button" class="secondary" id="saveSongBtn">保存歌曲</button><div id="styleInfo" style="text-align:center;opacity:.75;margin-top:6px"></div></div>
       </section>
 
@@ -624,6 +624,16 @@ _out`);
           a.href=URL.createObjectURL(new Blob([data],{type:"text/plain;charset=utf-8"}));
           a.download="我的歌曲.txt"; a.click();
           toast("已保存");
+        });
+        document.getElementById("genSongBtn").addEventListener("click", function () {
+          var kw=document.getElementById("songPrompt").value.trim()||"慢慢来";
+          var open=["清晨的风吹过","夜里的灯照着","远方的云飘过","河边的水流过"];
+          var mid=["心里装着","梦里藏着","歌里唱着","路上想着"];
+          var end=["日子慢慢好起来","明天会更亮堂","一步一步往前走","笑容挂在脸上"];
+          function pick(a){return a[Math.floor(Math.random()*a.length)];}
+          var lines=[pick(open)+kw, pick(mid)+kw+"的模样", kw+"啊"+kw+"慢慢来", pick(end)];
+          document.getElementById("lyrics").value=lines.join("\n");
+          toast("创作好了，点唱出来");
         });
         runBtn.addEventListener("click", run);
         retryBtn.addEventListener("click", function () { location.reload(); });
