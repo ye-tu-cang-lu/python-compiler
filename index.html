@@ -523,6 +523,7 @@
             return;
           }
           running = true;
+          outputEl.innerHTML = ""; var _f=document.getElementById("figures"); if(_f) _f.innerHTML="";
           runBtn.disabled = true;
           runBtn.textContent = "运行中…";
           setStatus("loading", "运行中…");
