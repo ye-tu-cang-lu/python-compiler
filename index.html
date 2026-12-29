@@ -941,6 +941,18 @@ _out`);
           var bar=document.querySelector("[style*='sticky']");
           if(bar) bar.appendChild(b);
         })();
+        (function(){
+          document.querySelectorAll("button").forEach(function(b){
+            if(b.textContent.indexOf("✨ 创作")>=0 && b.textContent.indexOf("▾")<0){
+              b.addEventListener("click",function(ev){
+                ev.stopImmediatePropagation();
+                var dictBtn=null;
+                document.querySelectorAll("button").forEach(function(x){ if(x.textContent.indexOf("词典创作")>=0) dictBtn=x; });
+                if(dictBtn) dictBtn.click();
+              },true);
+            }
+          });
+        })();
         runBtn.addEventListener("click", run);
         retryBtn.addEventListener("click", function () { location.reload(); });
 
