@@ -777,6 +777,31 @@ _out`);
             toast("用你的音色唱…");
           }).catch(function(){toast("录音解码失败，重录试试");});
         });
+        (function(){
+          var bar=document.querySelector("[style*='sticky']")||null;
+          var groups={"🎵 歌曲":["#singBtn","#stopBtn","#saveSongBtn","#exportBtn"],"🎙 声音":["#recBtn","#myVoiceBtn"],"✨ 创作":["#genSongBtn","#thinkBtn","#imgInput"]};
+          var container=bar;
+          if(!container) return;
+          Object.keys(groups).forEach(function(name){
+            var wrap=document.createElement("span"); wrap.style.cssText="position:relative;display:inline-block;margin:2px";
+            var btn=document.createElement("button"); btn.type="button"; btn.className="secondary"; btn.textContent=name+" ▾";
+            btn.style.cssText="padding:6px 10px;font-size:13px;border-radius:10px";
+            var menu=document.createElement("span");
+            menu.style.cssText="display:none;position:absolute;top:110%;left:0;z-index:60;background:#2c2c2e;padding:6px;border-radius:12px;box-shadow:0 8px 24px rgba(0,0,0,.4);white-space:nowrap";
+            groups[name].forEach(function(sel){
+              var el=document.querySelector(sel); if(!el) return;
+              var node=sel==="#imgInput"?el.parentElement:el;
+              node.style.cssText="display:block;margin:4px 0;padding:6px 10px;font-size:13px";
+              menu.appendChild(node);
+            });
+            btn.addEventListener("click",function(ev){ev.stopPropagation();
+              document.querySelectorAll(".submenu").forEach(function(m){if(m!==menu)m.style.display="none";});
+              menu.style.display=menu.style.display==="none"?"block":"none";});
+            menu.className="submenu";
+            wrap.appendChild(btn); wrap.appendChild(menu); container.appendChild(wrap);
+          });
+          document.addEventListener("click",function(){document.querySelectorAll(".submenu").forEach(function(m){m.style.display="none";});});
+        })();
         runBtn.addEventListener("click", run);
         retryBtn.addEventListener("click", function () { location.reload(); });
 
