@@ -701,7 +701,9 @@ _out`);
         });
         (function(){
           var codeEl=document.getElementById("code");
-          var card=codeEl.closest("section")||codeEl.parentElement;
+          var card=document.createElement("div");
+          card.style.cssText="position:sticky;top:0;z-index:50;background:rgba(28,28,30,.92);backdrop-filter:blur(12px);padding:8px;border-radius:16px;margin-bottom:10px";
+          codeEl.closest("section").parentElement.insertBefore(card, codeEl.closest("section"));
           document.querySelectorAll("#singBtn,#stopBtn,#saveSongBtn,#exportBtn,#recBtn,#myVoiceBtn,#genSongBtn,#thinkBtn,#imgInput").forEach(function(el){
             var node=el.id==="imgInput"?el.parentElement:el;
             card.appendChild(node);
