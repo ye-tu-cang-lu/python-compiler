@@ -342,7 +342,7 @@ print(p)</textarea>
       <section class="card">
         <div class="card-head"><span>歌词输入</span></div>
         <textarea id="lyrics" rows="3" placeholder="输入歌词，每行一句，例如：&#10;慌啥子嘛慢慢来&#10;太阳下山有月亮爬上来" style="width:100%;box-sizing:border-box;font-size:16px;padding:10px;border-radius:10px"></textarea>
-        <div class="toolbar"><button type="button" id="singBtn">🎤 唱出来</button></div>
+        <div class="toolbar"><button type="button" id="singBtn">🎤 唱出来（随机唱腔）</button><button type="button" class="secondary" id="saveSongBtn">保存歌曲</button><div id="styleInfo" style="text-align:center;opacity:.75;margin-top:6px"></div></div>
       </section>
 
       <details class="stdin">
@@ -596,20 +596,34 @@ _out`);
           var text = document.getElementById("lyrics").value.trim();
           if (!text) { toast("先输入歌词"); return; }
           var lines = text.split("\n").filter(function(l){return l.trim();});
-          var scale=[262,294,330,349,392,440,494,523];
+          var styles=[{n:"清亮女声",pitch:1.6,rate:1.0,base:1.4,wave:"sine"},{n:"低沉男声",pitch:0.6,rate:0.85,base:0.7,wave:"triangle"},{n:"童声",pitch:1.9,rate:1.1,base:1.7,wave:"sine"},{n:"戏腔",pitch:1.4,rate:0.75,base:1.2,wave:"sawtooth"},{n:"民谣",pitch:1.0,rate:0.95,base:1.0,wave:"triangle"},{n:"摇滚",pitch:0.9,rate:1.15,base:0.9,wave:"square"}];
+          var st=styles[Math.floor(Math.random()*styles.length)];
+          document.getElementById("styleInfo").textContent="本次唱腔："+st.n+"（每次随机不同）";
+          window.__lastStyle=st.n;
+          var scale=[262,294,330,349,392,440,494,523].map(function(f){return f*st.base;});
           if (!window.__audioCtx) window.__audioCtx = new (window.AudioContext||window.webkitAudioContext)();
           var ctx=window.__audioCtx, t=ctx.currentTime+0.1;
           lines.forEach(function(line){
-            try{ var u=new SpeechSynthesisUtterance(line); u.lang="zh-CN"; u.rate=0.9; speechSynthesis.speak(u);}catch(e){}
+            try{ var u=new SpeechSynthesisUtterance(line); u.lang="zh-CN"; u.rate=st.rate; u.pitch=st.pitch; speechSynthesis.speak(u);}catch(e){}
             for (var i=0;i<line.length;i++){
               var o=ctx.createOscillator(), g=ctx.createGain();
-              o.frequency.value=scale[(line.charCodeAt(i)+i)%scale.length]; o.type="sine";
+              o.frequency.value=scale[(line.charCodeAt(i)+i)%scale.length]; o.type=st.wave;
               g.gain.setValueAtTime(0.18,t); g.gain.exponentialRampToValueAtTime(0.001,t+0.35);
               o.connect(g); g.connect(ctx.destination); o.start(t); o.stop(t+0.35); t+=0.38;
             }
             t+=0.4;
           });
           toast("正在唱…");
+        });
+        document.getElementById("saveSongBtn").addEventListener("click", function () {
+          var text=document.getElementById("lyrics").value.trim();
+          if(!text){toast("先输入歌词");return;}
+          var data="歌词:\n"+text+"\n\n唱腔: "+(window.__lastStyle||"未唱")+"\n保存时间: "+new Date().toLocaleString();
+          try{localStorage.setItem("savedSong",data);}catch(e){}
+          var a=document.createElement("a");
+          a.href=URL.createObjectURL(new Blob([data],{type:"text/plain;charset=utf-8"}));
+          a.download="我的歌曲.txt"; a.click();
+          toast("已保存");
         });
         runBtn.addEventListener("click", run);
         retryBtn.addEventListener("click", function () { location.reload(); });
