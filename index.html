@@ -339,6 +339,12 @@ print(p)</textarea>
         <button type="button" class="secondary" id="retryBtn">重新加载</button>
       </div>
 
+      <section class="card">
+        <div class="card-head"><span>歌词输入</span></div>
+        <textarea id="lyrics" rows="3" placeholder="输入歌词，每行一句，例如：&#10;慌啥子嘛慢慢来&#10;太阳下山有月亮爬上来" style="width:100%;box-sizing:border-box;font-size:16px;padding:10px;border-radius:10px"></textarea>
+        <div class="toolbar"><button type="button" id="singBtn">🎤 唱出来</button></div>
+      </section>
+
       <details class="stdin">
         <summary>输入数据（代码里用 input() 时填这里）</summary>
         <p>每行是一个输入，代码每次调用 input() 就按顺序取一行。上面的示例用不到，不用填。</p>
@@ -586,6 +592,25 @@ _out`);
           setStatus("ready", "就绪，可以运行");
         }
 
+        document.getElementById("singBtn").addEventListener("click", function () {
+          var text = document.getElementById("lyrics").value.trim();
+          if (!text) { toast("先输入歌词"); return; }
+          var lines = text.split("\n").filter(function(l){return l.trim();});
+          var scale=[262,294,330,349,392,440,494,523];
+          if (!window.__audioCtx) window.__audioCtx = new (window.AudioContext||window.webkitAudioContext)();
+          var ctx=window.__audioCtx, t=ctx.currentTime+0.1;
+          lines.forEach(function(line){
+            try{ var u=new SpeechSynthesisUtterance(line); u.lang="zh-CN"; u.rate=0.9; speechSynthesis.speak(u);}catch(e){}
+            for (var i=0;i<line.length;i++){
+              var o=ctx.createOscillator(), g=ctx.createGain();
+              o.frequency.value=scale[(line.charCodeAt(i)+i)%scale.length]; o.type="sine";
+              g.gain.setValueAtTime(0.18,t); g.gain.exponentialRampToValueAtTime(0.001,t+0.35);
+              o.connect(g); g.connect(ctx.destination); o.start(t); o.stop(t+0.35); t+=0.38;
+            }
+            t+=0.4;
+          });
+          toast("正在唱…");
+        });
         runBtn.addEventListener("click", run);
         retryBtn.addEventListener("click", function () { location.reload(); });
 
