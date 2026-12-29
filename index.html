@@ -870,7 +870,7 @@ _out`);
                 label.textContent=slider.value;
                 var ls=codeEl2.value.split("\n");
                 ls[idx]=name+"="+slider.value;
-                codeEl2.value=ls.join("\n"); clearTimeout(window.__sliderTimer); window.__sliderTimer=setTimeout(function(){ if(!running) run(); },400);
+                codeEl2.value=ls.join("\n"); if(window.__drawSmooth&&window.__drawSmooth()){}else{clearTimeout(window.__sliderTimer); window.__sliderTimer=setTimeout(function(){ if(!running) run(); },400);}
               });
               row.appendChild(slider); row.appendChild(label); box.appendChild(row);
             });
@@ -879,6 +879,33 @@ _out`);
           codeEl2.addEventListener("change",rebuild);
           codeEl2.addEventListener("blur",rebuild);
           rebuild();
+        })();
+        (function(){
+          var canvas=document.createElement("canvas");
+          canvas.width=640; canvas.height=400;
+          canvas.style.cssText="width:100%;border-radius:14px;background:#111;display:none;margin:8px 0";
+          var panel=document.getElementById("sliders")?.parentElement;
+          if(panel) panel.appendChild(canvas);
+          window.__drawSmooth=function(){
+            var code=document.getElementById("code").value;
+            var ma=code.match(/^a\s*=\s*(-?[\d.]+)/m), mb=code.match(/^b\s*=\s*(-?[\d.]+)/m);
+            if(!ma||!mb||code.indexOf("x**2")<0){canvas.style.display="none";return false;}
+            var a=parseFloat(ma[1]), b=parseFloat(mb[1]);
+            canvas.style.display="block";
+            var ctx=canvas.getContext("2d");
+            ctx.fillStyle="#111"; ctx.fillRect(0,0,640,400);
+            ctx.strokeStyle="#444"; ctx.beginPath(); ctx.moveTo(0,200); ctx.lineTo(640,200); ctx.moveTo(320,0); ctx.lineTo(320,400); ctx.stroke();
+            ctx.strokeStyle="#0af"; ctx.lineWidth=3; ctx.beginPath();
+            for(var px=0;px<640;px++){
+              var x=(px-320)/64, y=a*x*x+b*x, py=200-y*16;
+              if(px===0)ctx.moveTo(px,py); else ctx.lineTo(px,py);
+            }
+            ctx.stroke();
+            ctx.fillStyle="#fff"; ctx.font="20px sans-serif";
+            ctx.fillText("y = "+a+"x² + "+b+"x",20,30);
+            return true;
+          };
+          document.getElementById("code").addEventListener("input",window.__drawSmooth);
         })();
         runBtn.addEventListener("click", run);
         retryBtn.addEventListener("click", function () { location.reload(); });
