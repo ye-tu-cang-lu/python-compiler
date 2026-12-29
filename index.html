@@ -1,0 +1,587 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="data:," />
+    <title>Python 编译器</title>
+    <style>
+      :root {
+        color-scheme: light dark;
+        --bg: #e9edf2;
+        --surface: #ffffff;
+        --text: #17202b;
+        --muted: #5d6b7c;
+        --border: #cfd8e3;
+        --editor-bg: #101826;
+        --editor-head: #1a2436;
+        --editor-text: #e6edf7;
+        --editor-muted: #8fa3bd;
+        --output-bg: #0b111d;
+        --output-text: #d7e3f2;
+        --error: #ff8a7a;
+        --run: #14804a;
+        --run-hover: #0f6c3e;
+        --run-text: #ffffff;
+        --accent: #2b6cb0;
+        --chip-bg: #ffffff;
+        --chip-border: #b9c6d6;
+        --status-loading: #b7791f;
+        --status-ready: #14804a;
+        --status-error: #c53030;
+        --shadow: 0 10px 28px rgba(23, 38, 61, 0.14);
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #0d1219;
+          --surface: #161e2a;
+          --text: #e6edf7;
+          --muted: #9db0c6;
+          --border: #2a3648;
+          --editor-bg: #0b111d;
+          --editor-head: #141d2c;
+          --output-bg: #070c15;
+          --chip-bg: #1a2436;
+          --chip-border: #33445e;
+          --shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
+        }
+      }
+      * { box-sizing: border-box; }
+      html { -webkit-text-size-adjust: 100%; }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--text);
+        font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+        padding-bottom: max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px));
+      }
+      main {
+        max-width: 980px;
+        margin: 0 auto;
+        padding: 18px 14px 28px;
+      }
+      .intro {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 10px 14px;
+        margin-bottom: 14px;
+      }
+      .intro p {
+        margin: 0;
+        flex: 1 1 260px;
+        font-size: 15px;
+        line-height: 1.55;
+        color: var(--muted);
+      }
+      .intro p strong { color: var(--text); }
+      .status {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        min-height: 36px;
+        padding: 7px 13px;
+        border: 1px solid var(--border);
+        border-radius: 999px;
+        background: var(--surface);
+        font-size: 14px;
+        font-weight: 600;
+        white-space: nowrap;
+      }
+      .status .dot {
+        width: 10px; height: 10px; border-radius: 50%;
+        background: var(--status-loading);
+        flex: none;
+      }
+      .status.loading .dot { animation: pulse 1s ease-in-out infinite; }
+      .status.ready .dot { background: var(--status-ready); }
+      .status.error .dot { background: var(--status-error); }
+      @keyframes pulse { 50% { opacity: 0.3; } }
+      @media (prefers-reduced-motion: reduce) {
+        .status.loading .dot { animation: none; }
+      }
+      .examples {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 8px;
+        margin-bottom: 12px;
+      }
+      .examples span { font-size: 14px; color: var(--muted); }
+      .chip {
+        min-height: 40px;
+        padding: 8px 14px;
+        border: 1px solid var(--chip-border);
+        border-radius: 999px;
+        background: var(--chip-bg);
+        color: var(--text);
+        font: inherit;
+        font-size: 14px;
+        cursor: pointer;
+      }
+      .chip:active { transform: translateY(1px); }
+      .card {
+        border-radius: 14px;
+        overflow: hidden;
+        box-shadow: var(--shadow);
+        border: 1px solid var(--border);
+      }
+      .card-head {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        min-height: 46px;
+        padding: 8px 14px;
+        background: var(--editor-head);
+        color: var(--editor-text);
+        font-size: 14px;
+      }
+      .card-head .tab {
+        font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+        font-weight: 600;
+        background: var(--editor-bg);
+        padding: 6px 12px;
+        border-radius: 8px 8px 0 0;
+      }
+      .card-head .spacer { flex: 1; }
+      .card-head .meta { color: var(--editor-muted); font-size: 13px; white-space: nowrap; }
+      textarea#code {
+        display: block;
+        width: 100%;
+        height: 330px;
+        margin: 0;
+        padding: 16px;
+        border: 0;
+        outline: none;
+        resize: vertical;
+        background: var(--editor-bg);
+        color: var(--editor-text);
+        caret-color: #ffd343;
+        font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+        font-size: 15px;
+        line-height: 1.65;
+        tab-size: 4;
+        white-space: pre-wrap;
+        word-break: break-all;
+      }
+      textarea#code:focus-visible { box-shadow: inset 0 0 0 2px var(--accent); }
+      .toolbar {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+        margin: 14px 0;
+      }
+      button { font: inherit; cursor: pointer; }
+      button:disabled { cursor: not-allowed; opacity: 0.55; }
+      #runBtn {
+        flex: 1 1 220px;
+        min-height: 56px;
+        border: 0;
+        border-radius: 12px;
+        background: var(--run);
+        color: var(--run-text);
+        font-size: 19px;
+        font-weight: 700;
+        letter-spacing: 0.04em;
+      }
+      #runBtn:not(:disabled):hover { background: var(--run-hover); }
+      #runBtn:not(:disabled):active { transform: translateY(1px); }
+      .secondary {
+        min-height: 56px;
+        padding: 10px 18px;
+        border: 1px solid var(--chip-border);
+        border-radius: 12px;
+        background: var(--surface);
+        color: var(--text);
+        font-size: 15px;
+        font-weight: 600;
+      }
+      .secondary:active { transform: translateY(1px); }
+      details.stdin {
+        margin: 0 0 14px;
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        background: var(--surface);
+        padding: 0 14px;
+      }
+      details.stdin summary {
+        min-height: 48px;
+        display: flex;
+        align-items: center;
+        font-size: 15px;
+        font-weight: 600;
+        cursor: pointer;
+      }
+      details.stdin p { margin: 0 0 10px; font-size: 14px; color: var(--muted); line-height: 1.55; }
+      textarea#stdin {
+        display: block;
+        width: 100%;
+        height: 84px;
+        margin: 0 0 14px;
+        padding: 12px;
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        background: var(--editor-bg);
+        color: var(--editor-text);
+        font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+        font-size: 15px;
+        line-height: 1.6;
+        resize: vertical;
+      }
+      .output-card { background: var(--output-bg); }
+      .output-card .card-head { background: var(--editor-head); }
+      .head-btn {
+        min-height: 38px;
+        padding: 7px 13px;
+        border: 1px solid #33445e;
+        border-radius: 9px;
+        background: transparent;
+        color: var(--editor-text);
+        font-size: 14px;
+        font-weight: 600;
+      }
+      .head-btn:active { transform: translateY(1px); }
+      #output {
+        min-height: 190px;
+        max-height: 460px;
+        overflow-y: auto;
+        padding: 16px;
+        color: var(--output-text);
+        font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+        font-size: 15px;
+        line-height: 1.65;
+        white-space: pre-wrap;
+        word-break: break-all;
+      }
+      #output .placeholder { color: var(--editor-muted); }
+      #output .err { color: var(--error); }
+      #output .runmark { color: #ffd343; font-weight: 700; }
+      #output .dim { color: var(--editor-muted); }
+      .note {
+        margin: 16px 2px 0;
+        font-size: 14px;
+        line-height: 1.65;
+        color: var(--muted);
+      }
+      #retryBtn { display: none; }
+      #toast {
+        position: fixed;
+        left: 50%;
+        bottom: calc(22px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
+        transform: translate(-50%, 16px);
+        max-width: calc(100vw - 32px);
+        padding: 11px 18px;
+        border-radius: 999px;
+        background: #17202b;
+        color: #fff;
+        font-size: 15px;
+        font-weight: 600;
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity 0.2s ease, transform 0.2s ease;
+        z-index: 20;
+        text-align: center;
+      }
+      #toast.show { opacity: 1; transform: translate(-50%, 0); }
+      @media (min-width: 720px) {
+        main { padding: 26px 22px 36px; }
+        textarea#code { height: 400px; font-size: 15.5px; }
+        #output { min-height: 220px; }
+      }
+      @media (max-width: 480px) {
+        #runBtn { flex: 1 1 100%; }
+        .secondary { flex: 1 1 0; padding: 10px 8px; white-space: nowrap; }
+        .card-head .meta { display: none; }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <div class="intro">
+        <p><strong>在手机浏览器里直接运行 Python</strong>，已预装 numpy。下面这段代码已经填好，等状态变成「就绪」后点绿色「运行」即可。首次打开需要联网下载运行环境，之后浏览器会缓存，断网也能打开运行（清掉浏览器缓存后需重新联网加载一次）。</p>
+        <div class="status loading" id="status" role="status" aria-live="polite">
+          <span class="dot" aria-hidden="true"></span>
+          <span id="statusText">正在加载 Python…</span>
+        </div>
+      </div>
+
+      <div class="examples" aria-label="示例代码">
+        <span>示例：</span>
+        <button type="button" class="chip" data-example="mnist">MNIST 分类器</button>
+        <button type="button" class="chip" data-example="hello">你好，世界</button>
+        <button type="button" class="chip" data-example="loop">循环计算</button>
+        <button type="button" class="chip" data-example="numpy">numpy 数组</button>
+      </div>
+
+      <section class="card" aria-label="代码编辑区">
+        <div class="card-head">
+          <span class="tab">main.py</span>
+          <span class="spacer"></span>
+          <span class="meta" id="codeMeta"></span>
+        </div>
+        <textarea id="code" wrap="soft" spellcheck="false" autocomplete="off" autocapitalize="off" autocorrect="off" aria-label="Python 代码">from numpy import*
+X=random.rand(28,28)
+d=gradient
+p=argmin([*b"+0GZe1hI-YUmra./_J&amp;UyWxx=xq3f+2_e|#p&amp;fw&amp;0 &amp;SsG-R.b%]Ho@9P"]**c_[11:21]@
+fft.irfftn(X*d(d(X))).T[:,:3].flat[:57])
+print(p)</textarea>
+      </section>
+
+      <div class="toolbar">
+        <button type="button" id="runBtn" disabled>▶ 运行</button>
+        <button type="button" class="secondary" id="copyCodeBtn">复制代码</button>
+        <button type="button" class="secondary" id="retryBtn">重新加载</button>
+      </div>
+
+      <details class="stdin">
+        <summary>输入数据（代码里用 input() 时填这里）</summary>
+        <p>每行是一个输入，代码每次调用 input() 就按顺序取一行。上面的示例用不到，不用填。</p>
+        <textarea id="stdin" spellcheck="false" autocomplete="off" autocapitalize="off" autocorrect="off" aria-label="输入数据" placeholder="例如：&#10;小明&#10;18"></textarea>
+      </details>
+
+      <section class="card output-card" id="outputCard" aria-label="运行结果">
+        <div class="card-head">
+          <span>运行结果</span>
+          <span class="spacer"></span>
+          <button type="button" class="head-btn" id="copyOutputBtn">复制结果</button>
+          <button type="button" class="head-btn" id="clearOutputBtn">清空</button>
+        </div>
+        <div id="output" aria-live="polite"><span class="placeholder">结果会显示在这里。首次加载 Python 和 numpy 需要下载，可能要等十几秒，请不要关掉页面。</span></div>
+      </section>
+
+      <p class="note">代码在你自己的浏览器里运行，不会上传。变量在多次运行之间会保留，就像在交互式环境里一样；想从头开始，刷新页面即可。快捷键：Ctrl + Enter 运行。</p>
+    </main>
+
+    <div id="toast" role="status" aria-live="polite"></div>
+
+    <script src="https://cdn.jsdelivr.net/pyodide/v0.26.4/full/pyodide.js"></script>
+    <script>
+      (function () {
+        "use strict";
+        var INDEX_URL = "https://cdn.jsdelivr.net/pyodide/v0.26.4/full/";
+        var EXAMPLES = {
+          mnist: 'from numpy import*\nX=random.rand(28,28)\nd=gradient\np=argmin([*b"+0GZe1hI-YUmra./_J&UyWxx=xq3f+2_e|#p&fw&0 &SsG-R.b%]Ho@9P"]**c_[11:21]@\nfft.irfftn(X*d(d(X))).T[:,:3].flat[:57])\nprint(p)',
+          hello: 'print("你好，世界！")\nprint("这是 Python 在你的手机上运行的结果。")',
+          loop: "total = 0\nfor i in range(1, 101):\n    total += i\nprint('1 加到 100 等于', total)",
+          numpy: "import numpy as np\n\na = np.array([1, 2, 3, 4, 5])\nprint('数组:', a)\nprint('平方:', a ** 2)\nprint('平均值:', a.mean())"
+        };
+
+        var codeEl = document.getElementById("code");
+        var stdinEl = document.getElementById("stdin");
+        var outputEl = document.getElementById("output");
+        var outputCard = document.getElementById("outputCard");
+        var runBtn = document.getElementById("runBtn");
+        var statusEl = document.getElementById("status");
+        var statusText = document.getElementById("statusText");
+        var codeMeta = document.getElementById("codeMeta");
+        var retryBtn = document.getElementById("retryBtn");
+        var toastEl = document.getElementById("toast");
+
+        var pyodide = null;
+        var ready = false;
+        var running = false;
+        var stdinQueue = [];
+        var outputCharsThisRun = 0;
+        var hasOutput = false;
+        var toastTimer = null;
+        var decoder = new TextDecoder("utf-8");
+
+        function toast(msg) {
+          toastEl.textContent = msg;
+          toastEl.classList.add("show");
+          clearTimeout(toastTimer);
+          toastTimer = setTimeout(function () { toastEl.classList.remove("show"); }, 2200);
+        }
+
+        function setStatus(kind, text) {
+          statusEl.className = "status " + kind;
+          statusText.textContent = text;
+        }
+
+        function updateMeta() {
+          var v = codeEl.value;
+          var lines = v === "" ? 0 : v.split("\n").length;
+          codeMeta.textContent = lines + " 行 · " + v.length + " 字符";
+        }
+
+        function appendOutput(text, cls) {
+          if (!text) return;
+          if (!hasOutput) {
+            outputEl.textContent = "";
+            hasOutput = true;
+          }
+          var span = document.createElement("span");
+          if (cls) span.className = cls;
+          span.textContent = text;
+          outputEl.appendChild(span);
+          outputCharsThisRun += text.length;
+          outputEl.scrollTop = outputEl.scrollHeight;
+        }
+
+        function makeWriter(cls) {
+          return {
+            write: function (buf) {
+              appendOutput(decoder.decode(buf, { stream: true }), cls);
+              return buf.length;
+            }
+          };
+        }
+
+        function copyText(text, okMsg) {
+          function fallback() {
+            var ta = document.createElement("textarea");
+            ta.value = text;
+            ta.style.position = "fixed";
+            ta.style.opacity = "0";
+            document.body.appendChild(ta);
+            ta.select();
+            var ok = false;
+            try { ok = document.execCommand("copy"); } catch (e) { ok = false; }
+            document.body.removeChild(ta);
+            toast(ok ? okMsg : "复制失败，请长按手动复制");
+          }
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(text).then(function () { toast(okMsg); }, fallback);
+          } else {
+            fallback();
+          }
+        }
+
+        async function init() {
+          try {
+            if (typeof loadPyodide !== "function") {
+              throw new Error("Python 运行环境没能下载下来，请检查网络后点「重新加载」。");
+            }
+            setStatus("loading", "正在加载 Python…");
+            pyodide = await loadPyodide({ indexURL: INDEX_URL });
+            pyodide.setStdout(makeWriter(""));
+            pyodide.setStderr(makeWriter("err"));
+            pyodide.setStdin({
+              stdin: function () {
+                return stdinQueue.length ? stdinQueue.shift() : null;
+              }
+            });
+            setStatus("loading", "正在加载 numpy…");
+            await pyodide.loadPackage("numpy");
+            ready = true;
+            runBtn.disabled = false;
+            runBtn.textContent = "▶ 运行";
+            setStatus("ready", "就绪，可以运行");
+            if (!hasOutput) {
+              outputEl.innerHTML = "";
+              var s = document.createElement("span");
+              s.className = "placeholder";
+              s.textContent = "准备好了，点上面的绿色「运行」按钮。";
+              outputEl.appendChild(s);
+            }
+          } catch (err) {
+            ready = false;
+            runBtn.disabled = true;
+            retryBtn.style.display = "block";
+            setStatus("error", "加载失败");
+            appendOutput("加载失败：" + (err && err.message ? err.message : String(err)) + "\n请检查网络连接，然后点「重新加载」。\n", "err");
+          }
+        }
+
+        async function run() {
+          if (!ready || running) return;
+          var code = codeEl.value;
+          if (!code.trim()) {
+            toast("代码是空的，先写点什么吧");
+            codeEl.focus();
+            return;
+          }
+          running = true;
+          runBtn.disabled = true;
+          runBtn.textContent = "运行中…";
+          setStatus("loading", "运行中…");
+          stdinQueue = stdinEl.value === "" ? [] : stdinEl.value.split("\n");
+          outputCharsThisRun = 0;
+          var now = new Date();
+          var hh = String(now.getHours()).padStart(2, "0");
+          var mm = String(now.getMinutes()).padStart(2, "0");
+          var ss = String(now.getSeconds()).padStart(2, "0");
+          appendOutput("—— 运行 " + hh + ":" + mm + ":" + ss + " ——\n", "runmark");
+          outputCharsThisRun = 0;
+          outputCard.scrollIntoView({ block: "nearest", behavior: "smooth" });
+          var start = performance.now();
+          var failed = false;
+          try {
+            await pyodide.runPythonAsync(code);
+          } catch (err) {
+            failed = true;
+            var msg = err && err.message ? err.message : String(err);
+            appendOutput(msg.replace(/\s+$/, "") + "\n", "err");
+          }
+          var secs = ((performance.now() - start) / 1000).toFixed(2);
+          if (!failed && outputCharsThisRun === 0) {
+            appendOutput("（运行完成，没有输出）\n", "dim");
+          }
+          appendOutput("—— " + (failed ? "出错" : "完成") + "，用时 " + secs + " 秒 ——\n\n", "dim");
+          running = false;
+          runBtn.disabled = false;
+          runBtn.textContent = "▶ 运行";
+          setStatus("ready", "就绪，可以运行");
+        }
+
+        runBtn.addEventListener("click", run);
+        retryBtn.addEventListener("click", function () { location.reload(); });
+
+        document.getElementById("copyCodeBtn").addEventListener("click", function () {
+          copyText(codeEl.value, "代码已复制");
+        });
+        document.getElementById("copyOutputBtn").addEventListener("click", function () {
+          if (!hasOutput) { toast("还没有运行结果"); return; }
+          copyText(outputEl.textContent.replace(/\s+$/, ""), "结果已复制");
+        });
+        document.getElementById("clearOutputBtn").addEventListener("click", function () {
+          outputEl.innerHTML = "";
+          var s = document.createElement("span");
+          s.className = "placeholder";
+          s.textContent = ready ? "已清空，点「运行」再跑一次。" : "结果会显示在这里。";
+          outputEl.appendChild(s);
+          hasOutput = false;
+          toast("已清空");
+        });
+
+        var chips = document.querySelectorAll("[data-example]");
+        chips.forEach(function (chip) {
+          chip.addEventListener("click", function () {
+            var key = chip.getAttribute("data-example");
+            if (EXAMPLES[key] != null) {
+              codeEl.value = EXAMPLES[key];
+              updateMeta();
+              toast("已填入示例，点「运行」试试");
+            }
+          });
+        });
+
+        codeEl.addEventListener("input", updateMeta);
+        codeEl.addEventListener("keydown", function (e) {
+          if ((e.ctrlKey || e.metaKey) && e.key === "Enter") {
+            e.preventDefault();
+            run();
+            return;
+          }
+          if (e.key === "Tab") {
+            e.preventDefault();
+            var start = codeEl.selectionStart;
+            var end = codeEl.selectionEnd;
+            codeEl.setRangeText("    ", start, end, "end");
+            updateMeta();
+          }
+        });
+
+        updateMeta();
+        init();
+      })();
+    </script>
+  <footer style="text-align:center;padding:16px;font-size:14px;opacity:.85">
+<button id="shareSiteBtn" style="padding:8px 16px;border-radius:999px;border:1px solid #ccc;background:transparent;cursor:pointer">分享网站</button>
+<div style="margin-top:10px">作者 <a href="https://x.com/Nokia_users" target="_blank" rel="noopener">@Nokia_users</a> · <a href="https://t.me/YeTuCangLuHub" target="_blank" rel="noopener">Telegram 频道</a> · <a href="https://github.com/ye-tu-cang-lu/python-compiler/issues/new" target="_blank" rel="noopener">问题反馈</a></div>
+</footer>
+<script>document.getElementById('shareSiteBtn').addEventListener('click',async()=>{const d={title:document.title,url:location.href};if(navigator.share){try{await navigator.share(d)}catch(e){}}else{await navigator.clipboard.writeText(location.href);alert('链接已复制')}});</script>
+<script data-goatcounter="https://yetucanglu-python.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
+</body>
+</html>
