@@ -341,7 +341,7 @@ print(p)</textarea>
 
       <section class="card">
         <div class="card-head"><span>歌词创作（歌词写在上面的代码框）</span></div>
-        <div class="toolbar"><button type="button" class="secondary" id="genSongBtn">✨ 根据提示创作歌词和曲调</button></div>
+        <div class="toolbar"><button type="button" class="secondary" id="thinkBtn">🧠 思考</button><button type="button" class="secondary" id="genSongBtn">✨ 根据提示创作歌词和曲调</button></div>
         <div class="toolbar"><button type="button" id="singBtn">🎤 唱出来（随机唱腔）</button><button type="button" class="secondary" id="saveSongBtn">保存歌曲</button><div id="styleInfo" style="text-align:center;opacity:.75;margin-top:6px"></div></div>
       </section>
 
@@ -645,6 +645,17 @@ _out`);
             if(lang==="en" && dict[t]){ el.dataset.zh=t; el.textContent=dict[t]; }
             else if(lang==="zh" && el.dataset.zh){ el.textContent=el.dataset.zh; }
           });
+        });
+        document.getElementById("thinkBtn").addEventListener("click", function () {
+          var text=document.getElementById("code").value.trim();
+          var out=[];
+          if(!text){ out.push("框里是空的，我先想想能做什么：写代码点运行，写歌词点唱出来，写个词点创作。"); }
+          else if(/^(import|from|print|for|def|if|while)\b/m.test(text)){ out.push("我看出来了：这是 Python 代码。","点「运行」就能执行，报错会翻译成中文。"); }
+          else if(text.split("\n").length>=3){ out.push("我看出来了：这是歌词，共 "+text.split("\n").length+" 行。","点「唱出来」配随机唱腔，或点「保存歌曲」。"); }
+          else { out.push("我看出来了：这是提示词「"+text+"」。","点「创作」生成歌词和曲调，再点「唱出来」。"); }
+          var box=document.getElementById("styleInfo");
+          box.textContent="🧠 "+out.join(" ");
+          try{var u=new SpeechSynthesisUtterance(out.join(""));u.lang="zh-CN";speechSynthesis.speak(u);}catch(e){}
         });
         runBtn.addEventListener("click", run);
         retryBtn.addEventListener("click", function () { location.reload(); });
