@@ -305,7 +305,7 @@
       textarea#code{border-radius:16px;border:1px solid #e5e5ea;background:#fafafa}
       @media (prefers-color-scheme:dark){body{background:#000}.card{background:#1c1c1e;color:#fff}textarea#code{background:#2c2c2e;color:#fff;border-color:#3a3a3c}button.secondary{background:#2c2c2e}}
     </style>
-  </head>
+  <style id="m3-unified">button,.btn{border-radius:9999px!important;min-height:40px;padding:10px 18px;font-weight:600;letter-spacing:.02em;transition:filter .15s,transform .1s,box-shadow .15s}button:hover,.btn:hover{filter:brightness(1.08)}button:active,.btn:active{transform:scale(.97)}button:focus-visible,.btn:focus-visible,a:focus-visible{outline:3px solid rgba(0,122,255,.55);outline-offset:2px}button:disabled{opacity:.5;filter:none;transform:none}.secondary{background:rgba(120,120,160,.20)!important}#keyboardRow button{padding:6px 0;min-height:56px;border-radius:16px!important}</style></head>
   <body><button id="langBtn" style="position:fixed;top:10px;right:10px;z-index:99;padding:8px 14px;border-radius:20px;border:1px solid #888;background:#fff;color:#111">EN</button>
     <main>
       <div class="intro">
@@ -1062,5 +1062,33 @@ _out`);
 </footer>
 <script>document.getElementById('shareSiteBtn').addEventListener('click',async()=>{const d={title:document.title,url:location.href};if(navigator.share){try{await navigator.share(d)}catch(e){}}else{await navigator.clipboard.writeText(location.href);alert('链接已复制')}});</script>
 <script data-goatcounter="https://yetucanglu-python.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
-<script>if("serviceWorker" in navigator){navigator.serviceWorker.register("./sw.js");}</script><div style="text-align:center;margin:12px 0;font-size:14px"><a href="https://ye-tu-cang-lu.github.io/music-box/">🎵 音乐盒</a> · <a href="https://ye-tu-cang-lu.github.io/image-to-braille/">⠿ 图片转盲文</a> · <a href="https://ye-tu-cang-lu.github.io/python-compiler/">🐍 编译器</a></div></body>
+<script>if("serviceWorker" in navigator){navigator.serviceWorker.register("./sw.js");}</script><div style="text-align:center;margin:12px 0;font-size:14px"><a href="https://ye-tu-cang-lu.github.io/music-box/">🎵 音乐盒</a> · <a href="https://ye-tu-cang-lu.github.io/image-to-braille/">⠿ 图片转盲文</a> · <a href="https://ye-tu-cang-lu.github.io/python-compiler/">🐍 编译器</a></div><script id="sing-state-machine">(function(){
+var state="stopped",runId=0,timers=[],nodes=[];
+function clearAll(){timers.forEach(clearTimeout);timers=[];nodes.forEach(function(n){try{n.stop()}catch(e){}});nodes=[];try{speechSynthesis.cancel()}catch(e){}}
+function setBtn(){var b=document.getElementById("singBtn");if(!b)return;
+ if(state==="playing"){b.textContent="⏸ 暂停唱歌";b.setAttribute("aria-label","暂停");}
+ else if(state==="paused"){b.textContent="▶ 继续唱歌";b.setAttribute("aria-label","继续播放");}
+ else{b.textContent="🎤 播放";b.setAttribute("aria-label","播放");}}
+window.__singSM={get state(){return state},get runId(){return runId},
+ start:function(){runId++;clearAll();state="playing";setBtn();return runId;},
+ pause:function(){state="paused";try{speechSynthesis.pause()}catch(e){}setBtn();},
+ resume:function(){state="playing";try{speechSynthesis.resume()}catch(e){}setBtn();},
+ stop:function(){runId++;clearAll();state="stopped";setBtn();},
+ finish:function(id){if(id===runId){state="stopped";timers=[];setBtn();}},
+ track:function(t){timers.push(t);}};
+document.addEventListener("click",function(e){
+ var sing=e.target.closest("#singBtn"),stop=e.target.closest("#stopBtn");
+ if(sing){
+   if(state==="playing"){window.__singSM.pause();e.stopImmediatePropagation();e.preventDefault();return;}
+   if(state==="paused"){window.__singSM.resume();e.stopImmediatePropagation();e.preventDefault();return;}
+   var id=window.__singSM.start();
+   // estimate finish from lyric length; utterance end also finishes
+   var text=(document.getElementById("code")||{}).value||"";
+   var ms=Math.max(2000,text.replace(/\s/g,"").length*420);
+   timers.push(setTimeout(function(){window.__singSM.finish(id);},ms));
+ }
+ if(stop){window.__singSM.stop();}
+},true);
+setBtn();
+})();</script></body>
 </html>
