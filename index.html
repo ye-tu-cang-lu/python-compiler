@@ -632,7 +632,7 @@ _out`);
           toast("已保存");
         });
         document.getElementById("genSongBtn").addEventListener("click", function () {
-          var kw=document.getElementById("code").value.trim().split("\n")[0].trim()||"慢慢来";
+          var kw=(document.getElementById("code").value.trim().split("\n")[0].trim()||"慢慢来").slice(0,6);
           var open=["清晨的风吹过","夜里的灯照着","远方的云飘过","河边的水流过","窗外的雨打湿了","街角的灯亮起了","山那边的雾漫过","老屋的门吱呀响"];
           var mid=["心里装着","梦里藏着","歌里唱着","路上想着","口袋里揣着","照片里留着","风里带着","眼里望着"];
           var end=["日子慢慢好起来","明天会更亮堂","一步一步往前走","笑容挂在脸上","总会等到花开","慢慢来别慌张","回家路不远了","心里有了光"];
