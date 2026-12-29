@@ -348,7 +348,7 @@ print(p)</textarea>
       <section class="card">
         <div class="card-head"><span>歌词创作（歌词写在上面的代码框）</span></div>
         <div class="toolbar"><label class="secondary" style="display:inline-block;padding:10px 14px;border-radius:10px;border:1px solid #888;cursor:pointer">🖼 选图片<input type="file" id="imgInput" accept="image/*" style="display:none"></label><button type="button" class="secondary" id="thinkBtn">🧠 思考</button><button type="button" class="secondary" id="genSongBtn">✨ 根据提示创作歌词和曲调</button></div>
-        <div class="toolbar"><button type="button" class="secondary" id="stopBtn">⏹ 停止</button><button type="button" id="singBtn">🎤 唱出来（随机唱腔）</button><button type="button" class="secondary" id="saveSongBtn">保存歌曲</button><button type="button" class="secondary" id="exportBtn">导出歌曲</button><button type="button" class="secondary" id="recBtn">🎙 录我的声音</button><div id="styleInfo" style="text-align:center;opacity:.75;margin-top:6px"></div></div>
+        <div class="toolbar"><button type="button" class="secondary" id="stopBtn">⏹ 停止</button><button type="button" id="singBtn">🎤 唱出来（随机唱腔）</button><button type="button" class="secondary" id="saveSongBtn">保存歌曲</button><button type="button" class="secondary" id="exportBtn">导出歌曲</button><button type="button" class="secondary" id="recBtn">🎙 录我的声音</button><button type="button" class="secondary" id="myVoiceBtn">用我的声音唱</button><div id="styleInfo" style="text-align:center;opacity:.75;margin-top:6px"></div></div>
       </section>
 
       <details class="stdin">
@@ -702,7 +702,7 @@ _out`);
         (function(){
           var codeEl=document.getElementById("code");
           var card=codeEl.closest("section")||codeEl.parentElement;
-          document.querySelectorAll("#singBtn,#stopBtn,#saveSongBtn,#exportBtn,#recBtn,#genSongBtn,#thinkBtn,#imgInput").forEach(function(el){
+          document.querySelectorAll("#singBtn,#stopBtn,#saveSongBtn,#exportBtn,#recBtn,#myVoiceBtn,#genSongBtn,#thinkBtn,#imgInput").forEach(function(el){
             var node=el.id==="imgInput"?el.parentElement:el;
             card.appendChild(node);
             node.style.margin="6px 4px 0 0";
@@ -744,7 +744,7 @@ _out`);
             recorder.ondataavailable=function(e){chunks.push(e.data);};
             recorder.onstop=function(){
               stream.getTracks().forEach(function(t){t.stop();});
-              var blob=new Blob(chunks,{type:recorder.mimeType});
+              var blob=new Blob(chunks,{type:recorder.mimeType}); window.__myVoice=blob;
               var a=document.createElement("a");
               a.href=URL.createObjectURL(blob); a.download="我的声音.webm"; a.click();
               toast("录音已保存");
@@ -752,6 +752,28 @@ _out`);
             recorder.start(); btn.textContent="⏹ 停止录音";
             toast("正在录，再点一次停止");
           }).catch(function(){ toast("麦克风权限被拒绝"); });
+        });
+        document.getElementById("myVoiceBtn").addEventListener("click", function(){
+          if(!window.__myVoice){toast("先录一段你的声音（唱一个长音）");return;}
+          var text=document.getElementById("code").value.trim();
+          if(!text){toast("先写歌词");return;}
+          var lines=text.split("\n").filter(function(l){return l.trim();});
+          if(!window.__audioCtx) window.__audioCtx=new (window.AudioContext||window.webkitAudioContext)();
+          var ctx=window.__audioCtx;
+          window.__myVoice.arrayBuffer().then(function(ab){return ctx.decodeAudioData(ab);}).then(function(buffer){
+            var scale=[262,294,330,349,392,440,494,523], t=ctx.currentTime+0.1;
+            lines.forEach(function(line){
+              try{var u=new SpeechSynthesisUtterance(line);u.lang="zh-CN";speechSynthesis.speak(u);}catch(e){}
+              for(var i=0;i<line.length;i++){
+                var src=ctx.createBufferSource(); src.buffer=buffer;
+                src.playbackRate.value=scale[(line.charCodeAt(i)+i)%scale.length]/262;
+                var g=ctx.createGain(); g.gain.setValueAtTime(0.6,t); g.gain.exponentialRampToValueAtTime(0.001,t+0.4);
+                src.connect(g); g.connect(ctx.destination); src.start(t,0,0.45); t+=0.42;
+              }
+              t+=0.4;
+            });
+            toast("用你的音色唱…");
+          }).catch(function(){toast("录音解码失败，重录试试");});
         });
         runBtn.addEventListener("click", run);
         retryBtn.addEventListener("click", function () { location.reload(); });
