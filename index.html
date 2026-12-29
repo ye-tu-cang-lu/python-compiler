@@ -822,10 +822,10 @@ _out`);
           var sing=document.getElementById("singBtn");
           if(sing) sing.style.display="none";
           runBtn.textContent="▶ 运行 / 播放";
-          runBtn.addEventListener("click",function(){
+          runBtn.addEventListener("click",function(ev){
             var text=document.getElementById("code").value.trim();
             var isCode=/^(import|from|print|for|def|if|while)\b/m.test(text);
-            if(!isCode && text && sing){ sing.click(); }
+            if(!isCode && text && sing){ ev.stopImmediatePropagation(); sing.click(); }
           },true);
         })();
         runBtn.addEventListener("click", run);
