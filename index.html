@@ -1203,8 +1203,11 @@ document.getElementById("scoreInput").addEventListener("change",function(){
       .catch(function(){return{text:"",staff:staff,ocrFail:true};});
   }).then(function(r){
     var lines=r.text.split("\n").map(function(l){return l.trim();}).filter(Boolean);
-    var digitLines=[],lyricLines=[];
+    var digitLines=[],lyricLines=[],started=false;
     lines.forEach(function(l){
+      var _d=l.match(/[1-7]/g)||[],_c=l.replace(/\s/g,"");
+      if(!started&&_d.length>=3&&_d.length>=_c.length*0.5)started=true;
+      if(!started)return;
       var digits=l.match(/[1-7]/g)||[],compact=l.replace(/\s/g,"");
       if(digits.length>=3&&digits.length>=compact.length*0.5)digitLines.push(digits.join(" "));
       else if(/[\u4e00-\u9fff]/.test(l)&&!/演唱|词曲|记谱|作词|作曲|编曲|原唱|翻唱|曲谱源|本曲谱|演唱者/.test(l)&&(l.match(/[\u4e00-\u9fff]/g)||[]).length>=4)lyricLines.push(l.replace(/[^\u4e00-\u9fff，。！？、\s]/g,"").trim());
