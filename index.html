@@ -802,6 +802,22 @@ _out`);
           });
           document.addEventListener("click",function(){document.querySelectorAll(".submenu").forEach(function(m){m.style.display="none";});});
         })();
+        (function(){
+          document.querySelectorAll("p").forEach(function(el){
+            if(el.textContent.indexOf("在手机浏览器")>=0){
+              el.style.display="none";
+              var b=document.createElement("button"); b.type="button"; b.className="secondary"; b.textContent="ℹ️ 说明";
+              b.style.cssText="padding:6px 10px;font-size:13px;border-radius:10px;margin:4px 0";
+              b.addEventListener("click",function(){el.style.display=el.style.display==="none"?"block":"none";});
+              el.parentElement.insertBefore(b,el);
+            }
+          });
+          var head=document.querySelector(".card-head");
+          // hide empty lyrics card head area
+          document.querySelectorAll(".card-head span").forEach(function(el){
+            if(el.textContent.indexOf("歌词创作")>=0){ el.closest("section").style.display="none"; }
+          });
+        })();
         runBtn.addEventListener("click", run);
         retryBtn.addEventListener("click", function () { location.reload(); });
 
