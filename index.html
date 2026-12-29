@@ -331,6 +331,7 @@ print(p)</textarea>
       <div class="toolbar">
         <button type="button" id="runBtn" disabled>▶ 运行</button>
         <button type="button" class="secondary" id="copyCodeBtn">复制代码</button>
+        <button type="button" class="secondary" id="clearCodeBtn">清空代码</button>
         <button type="button" class="secondary" id="retryBtn">重新加载</button>
       </div>
 
@@ -528,6 +529,12 @@ print(p)</textarea>
         runBtn.addEventListener("click", run);
         retryBtn.addEventListener("click", function () { location.reload(); });
 
+        document.getElementById("clearCodeBtn").addEventListener("click", function () {
+          codeEl.value = "";
+          updateMeta();
+          codeEl.focus();
+          toast("代码已清空");
+        });
         document.getElementById("copyCodeBtn").addEventListener("click", function () {
           copyText(codeEl.value, "代码已复制");
         });
