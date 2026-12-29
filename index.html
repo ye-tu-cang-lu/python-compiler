@@ -341,7 +341,7 @@ print(p)</textarea>
 
       <section class="card">
         <div class="card-head"><span>歌词创作（歌词写在上面的代码框）</span></div>
-        <div class="toolbar"><button type="button" class="secondary" id="thinkBtn">🧠 思考</button><button type="button" class="secondary" id="genSongBtn">✨ 根据提示创作歌词和曲调</button></div>
+        <div class="toolbar"><label class="secondary" style="display:inline-block;padding:10px 14px;border-radius:10px;border:1px solid #888;cursor:pointer">🖼 选图片<input type="file" id="imgInput" accept="image/*" style="display:none"></label><button type="button" class="secondary" id="thinkBtn">🧠 思考</button><button type="button" class="secondary" id="genSongBtn">✨ 根据提示创作歌词和曲调</button></div>
         <div class="toolbar"><button type="button" class="secondary" id="stopBtn">⏹ 停止</button><button type="button" id="singBtn">🎤 唱出来（随机唱腔）</button><button type="button" class="secondary" id="saveSongBtn">保存歌曲</button><div id="styleInfo" style="text-align:center;opacity:.75;margin-top:6px"></div></div>
       </section>
 
@@ -661,6 +661,24 @@ _out`);
           try{speechSynthesis.cancel();}catch(e){}
           if(window.__audioCtx){window.__audioCtx.close();window.__audioCtx=null;window.__nextTone=0;}
           toast("已停止");
+        });
+        document.getElementById("imgInput").addEventListener("change", function(ev){
+          var file=ev.target.files[0]; if(!file) return;
+          var img=new Image();
+          img.onload=function(){
+            var c=document.createElement("canvas"); c.width=32; c.height=32;
+            var ctx=c.getContext("2d"); ctx.drawImage(img,0,0,32,32);
+            var d=ctx.getImageData(0,0,32,32).data, r=0,g=0,b=0,bright=0;
+            for(var i=0;i<d.length;i+=4){r+=d[i];g+=d[i+1];b+=d[i+2];bright+=(d[i]+d[i+1]+d[i+2])/3;}
+            var n=d.length/4; r/=n;g/=n;b/=n;bright/=n;
+            var mood = bright>170?"明亮温暖":bright>90?"安静柔和":"夜色深沉";
+            var color = r>g&&r>b?"晚霞的红":g>b?"田野的绿":"天空的蓝";
+            var lines=["照片里是"+color+"的"+mood,"我把这一刻唱成歌","慢慢来别慌张","日子会一天天亮堂"];
+            document.getElementById("code").value=lines.join("\n");
+            document.getElementById("styleInfo").textContent="🖼 已根据图片生成歌词，点唱出来";
+            toast("图片歌词生成好了");
+          };
+          img.src=URL.createObjectURL(file);
         });
         runBtn.addEventListener("click", run);
         retryBtn.addEventListener("click", function () { location.reload(); });
