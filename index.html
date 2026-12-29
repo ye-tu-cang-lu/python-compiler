@@ -348,7 +348,7 @@ print(p)</textarea>
       <section class="card">
         <div class="card-head"><span>歌词创作（歌词写在上面的代码框）</span></div>
         <div class="toolbar"><label class="secondary" style="display:inline-block;padding:10px 14px;border-radius:10px;border:1px solid #888;cursor:pointer">🖼 选图片<input type="file" id="imgInput" accept="image/*" style="display:none"></label><button type="button" class="secondary" id="thinkBtn">🧠 思考</button><button type="button" class="secondary" id="genSongBtn">✨ 根据提示创作歌词和曲调</button></div>
-        <div class="toolbar"><button type="button" class="secondary" id="stopBtn">⏹ 停止</button><button type="button" id="singBtn">🎤 唱出来（随机唱腔）</button><button type="button" class="secondary" id="saveSongBtn">保存歌曲</button><div id="styleInfo" style="text-align:center;opacity:.75;margin-top:6px"></div></div>
+        <div class="toolbar"><button type="button" class="secondary" id="stopBtn">⏹ 停止</button><button type="button" id="singBtn">🎤 唱出来（随机唱腔）</button><button type="button" class="secondary" id="saveSongBtn">保存歌曲</button><button type="button" class="secondary" id="exportBtn">导出歌曲</button><div id="styleInfo" style="text-align:center;opacity:.75;margin-top:6px"></div></div>
       </section>
 
       <details class="stdin">
@@ -702,12 +702,39 @@ _out`);
         (function(){
           var codeEl=document.getElementById("code");
           var card=codeEl.closest("section")||codeEl.parentElement;
-          document.querySelectorAll("#singBtn,#stopBtn,#saveSongBtn,#genSongBtn,#thinkBtn,#imgInput").forEach(function(el){
+          document.querySelectorAll("#singBtn,#stopBtn,#saveSongBtn,#exportBtn,#genSongBtn,#thinkBtn,#imgInput").forEach(function(el){
             var node=el.id==="imgInput"?el.parentElement:el;
             card.appendChild(node);
             node.style.margin="6px 4px 0 0";
           });
         })();
+        document.getElementById("exportBtn").addEventListener("click", function(){
+          var text=document.getElementById("code").value.trim();
+          if(!text){toast("先写歌词");return;}
+          var lines=text.split("\n").filter(function(l){return l.trim();});
+          var sr=44100, dur=lines.length*2.2+0.5, len=Math.floor(sr*dur);
+          var buf=new Float32Array(len), scale=[262,294,330,349,392,440,494,523];
+          lines.forEach(function(line,li){
+            for(var i=0;i<line.length;i++){
+              var f=scale[(line.charCodeAt(i)+i)%scale.length];
+              var start=Math.floor((li*2.2+i*0.38)*sr);
+              for(var j=0;j<sr*0.35&&start+j<len;j++){
+                buf[start+j]+=Math.sin(2*Math.PI*f*j/sr)*0.25*Math.exp(-j/(sr*0.25));
+              }
+            }
+          });
+          var wav=new DataView(new ArrayBuffer(44+len*2));
+          function ws(o,str){for(var i=0;i<str.length;i++)wav.setUint8(o+i,str.charCodeAt(i));}
+          ws(0,"RIFF");wav.setUint32(4,36+len*2,true);ws(8,"WAVEfmt ");wav.setUint32(16,16,true);
+          wav.setUint16(20,1,true);wav.setUint16(22,1,true);wav.setUint32(24,sr,true);
+          wav.setUint32(28,sr*2,true);wav.setUint16(32,2,true);wav.setUint16(34,16,true);
+          ws(36,"data");wav.setUint32(40,len*2,true);
+          for(var k=0;k<len;k++){var v=Math.max(-1,Math.min(1,buf[k]));wav.setInt16(44+k*2,v*32767,true);}
+          var a=document.createElement("a");
+          a.href=URL.createObjectURL(new Blob([wav.buffer],{type:"audio/wav"}));
+          a.download="我的歌曲.wav";a.click();
+          toast("歌曲已导出");
+        });
         runBtn.addEventListener("click", run);
         retryBtn.addEventListener("click", function () { location.reload(); });
 
