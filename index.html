@@ -699,6 +699,15 @@ _out`);
           };
           img.src=URL.createObjectURL(file);
         });
+        (function(){
+          var codeEl=document.getElementById("code");
+          var card=codeEl.closest("section")||codeEl.parentElement;
+          document.querySelectorAll("#singBtn,#stopBtn,#saveSongBtn,#genSongBtn,#thinkBtn,#imgInput").forEach(function(el){
+            var node=el.id==="imgInput"?el.parentElement:el;
+            card.appendChild(node);
+            node.style.margin="6px 4px 0 0";
+          });
+        })();
         runBtn.addEventListener("click", run);
         retryBtn.addEventListener("click", function () { location.reload(); });
 
