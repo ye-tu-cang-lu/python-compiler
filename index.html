@@ -953,6 +953,11 @@ _out`);
             }
           });
         })();
+        (function(){
+          document.querySelectorAll("button").forEach(function(b){
+            if(b.textContent.indexOf("词典创作")>=0) b.style.display="none";
+          });
+        })();
         runBtn.addEventListener("click", run);
         retryBtn.addEventListener("click", function () { location.reload(); });
 
