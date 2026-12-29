@@ -628,10 +628,10 @@ _out`);
           toast("已保存");
         });
         document.getElementById("genSongBtn").addEventListener("click", function () {
-          var kw=(document.getElementById("code").value.trim().split("\n")[0].trim()||"慢慢来").slice(0,6);
+          var kw=(document.getElementById("code").value.trim().split("\n")[0].trim()||"冬天").slice(0,6);
           var open=["清晨的风吹过","夜里的灯照着","远方的云飘过","河边的水流过","窗外的雨打湿了","街角的灯亮起了","山那边的雾漫过","老屋的门吱呀响"];
           var mid=["心里装着","梦里藏着","歌里唱着","路上想着","口袋里揣着","照片里留着","风里带着","眼里望着"];
-          var end=["日子慢慢好起来","明天会更亮堂","一步一步往前走","笑容挂在脸上","总会等到花开","心里的话说给风听","回家路不远了","心里有了光"];
+          var end=["日子一天天好起来","明天会更亮堂","一步一步往前走","笑容挂在脸上","总会等到花开","心里的话说给风听","回家路不远了","心里有了光"];
           function pick(a){return a[Math.floor(Math.random()*a.length)];}
           var lines=[pick(open)+kw, pick(mid)+kw+"的模样", kw+"的故事还在继续", pick(end)];
           document.getElementById("code").value=lines.join("\n");
@@ -934,7 +934,7 @@ _out`);
             var kw=document.getElementById("code").value.trim().split("\n")[0].trim().slice(0,6)||"冬天";
             var words=dictWords[kw]||["清风","明月","远方","归途","光芒","陪伴"];
             function pick(a){a=a||words;return a[Math.floor(Math.random()*a.length)];}
-            var lines=[kw+"里有"+pick()+"和"+pick(),pick()+"陪着"+pick()+"慢慢走",pick(["心里的话说给风听","脚下的路一步步走","眼里的光不会熄灭","明天的太阳照常升起"]),pick()+"总会等到"+pick()];
+            var lines=[kw+"里有"+pick()+"和"+pick(),pick()+"陪着"+pick()+"往前走",pick(["心里的话说给风听","脚下的路一步步走","眼里的光不会熄灭","明天的太阳照常升起"]),pick()+"总会等到"+pick()];
             document.getElementById("code").value=lines.join("\n");
             toast("词典歌词创作好了");
           });
