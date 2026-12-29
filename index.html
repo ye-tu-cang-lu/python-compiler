@@ -975,6 +975,14 @@ _out`);
           var bar=document.querySelector("[style*='sticky']");
           if(bar) bar.appendChild(b);
         })();
+        (function(){
+          document.querySelectorAll("button").forEach(function(b){
+            if(b.textContent.indexOf("🧠 思考")>=0){
+              var bar=document.querySelector("[style*='sticky']");
+              if(bar){ b.style.cssText="padding:6px 10px;font-size:13px;border-radius:10px;margin:4px"; bar.appendChild(b); }
+            }
+          });
+        })();
         runBtn.addEventListener("click", run);
         retryBtn.addEventListener("click", function () { location.reload(); });
 
