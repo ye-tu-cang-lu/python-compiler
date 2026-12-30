@@ -711,6 +711,8 @@ _out`);
         });
         (function(){
           var codeEl=document.getElementById("code");
+          // Legacy music UI stays inside its collapsible compatibility panel.
+          if (document.querySelector('.legacy-music')) return;
           var card=document.createElement("div");
           card.style.cssText="position:sticky;top:0;z-index:50;background:rgba(28,28,30,.92);backdrop-filter:blur(12px);padding:8px;border-radius:16px;margin-bottom:10px";
           codeEl.closest("section").parentElement.insertBefore(card, codeEl.closest("section"));
@@ -789,6 +791,8 @@ _out`);
         });
         (function(){
           var bar=document.querySelector("[style*='sticky']")||null;
+          // Legacy music UI stays inside its collapsible compatibility panel.
+          if (document.querySelector('.legacy-music')) return;
           var groups={"🎵 歌曲":["#singBtn","#stopBtn","#saveSongBtn","#exportBtn"],"🎙 声音":["#recBtn","#myVoiceBtn"],"✨ 创作":["#genSongBtn","#thinkBtn","#imgInput"]};
           var container=bar;
           if(!container) return;
@@ -814,6 +818,8 @@ _out`);
         })();
         (function(){
           document.querySelectorAll("p").forEach(function(el){
+          // Legacy music UI stays inside its collapsible compatibility panel.
+          if (document.querySelector('.legacy-music')) return;
             if(el.textContent.indexOf("在手机浏览器")>=0){
               el.style.display="none";
               var b=document.createElement("button"); b.type="button"; b.className="secondary"; b.textContent="ℹ️ 说明";
@@ -830,6 +836,8 @@ _out`);
         })();
         (function(){
           var sing=document.getElementById("singBtn");
+          // Legacy music UI stays inside its collapsible compatibility panel.
+          if (document.querySelector('.legacy-music')) return;
           if(sing){sing.style.display="";sing.textContent="🎤 播放";}
           runBtn.textContent="▶ 运行";
           runBtn.addEventListener("click",function(ev){
@@ -840,10 +848,14 @@ _out`);
         })();
         (function(){
           var sing=document.getElementById("singBtn"), stop=document.getElementById("stopBtn");
+          // Legacy music UI stays inside its collapsible compatibility panel.
+          if (document.querySelector('.legacy-music')) return;
           [sing,stop].forEach(function(el){ if(el){ el.style.cssText="display:inline-block;margin:6px 4px;padding:12px 18px;font-size:16px"; runBtn.parentElement.appendChild(el);} });
         })();
         (function(){
           document.querySelectorAll("p,summary,.card-head").forEach(function(el){
+          // Legacy music UI stays inside its collapsible compatibility panel.
+          if (document.querySelector('.legacy-music')) return;
             var t=el.textContent;
             if(t.indexOf("在手机浏览器")>=0||t.indexOf("歌词创作")>=0||t.indexOf("输入数据")>=0||t.indexOf("运行结果")>=0){
               if(t.indexOf("运行结果")<0) el.style.display="none";
