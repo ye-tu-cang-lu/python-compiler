@@ -310,7 +310,161 @@
       button.secondary{background:#e9e9ee;color:#007aff}
       textarea#code{border-radius:16px;border:1px solid #e5e5ea;background:#fafafa}
       @media (prefers-color-scheme:dark){body{background:#000}.card{background:#1c1c1e;color:#fff}textarea#code{background:#2c2c2e;color:#fff;border-color:#3a3a3c}button.secondary{background:#2c2c2e}}
-    </style>
+    
+/* Shared compact workspace system, adapted for a code editor. */
+:root {
+  --surface: color-mix(in srgb, #ffffff 96%, var(--bg));
+  --border: color-mix(in srgb, var(--border) 88%, var(--text) 12%);
+}
+body {
+  background: var(--bg);
+}
+main {
+  width: min(100% - 28px, 1040px);
+  max-width: 1040px;
+  padding: 22px 0 32px;
+}
+#langBtn {
+  top: max(12px, env(safe-area-inset-top, 0px)) !important;
+  right: max(14px, calc((100vw - 1040px) / 2)) !important;
+  min-height: 36px;
+  padding: 7px 13px !important;
+  border: 1px solid var(--border) !important;
+  border-radius: 999px !important;
+  background: color-mix(in srgb, var(--surface) 88%, transparent) !important;
+  color: var(--text) !important;
+  box-shadow: 0 2px 10px rgba(0,0,0,.06);
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
+}
+.intro {
+  padding: 18px 18px 14px;
+  margin: 34px 0 14px;
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  background: var(--surface);
+}
+.intro p {
+  margin: 0;
+  line-height: 1.7;
+  color: var(--muted);
+}
+.examples {
+  gap: 7px;
+  margin: 0 0 14px;
+}
+.chip {
+  min-height: 36px;
+  padding: 7px 12px;
+  border-radius: 999px;
+}
+.card,
+.stdin,
+.legacy-music {
+  border-radius: 18px;
+}
+.card {
+  box-shadow: 0 1px 3px rgba(0,0,0,.045);
+}
+.card-head {
+  min-height: 44px;
+  padding: 8px 14px;
+}
+#code {
+  min-height: 300px;
+  border-radius: 0 0 17px 17px;
+}
+.toolbar {
+  gap: 8px;
+  margin: 12px 0 14px;
+}
+button,
+.secondary,
+.head-btn {
+  border-radius: 12px;
+}
+#runBtn {
+  min-height: 48px;
+  border-radius: 14px;
+  font-size: 17px;
+}
+.status {
+  min-height: 34px;
+}
+.stdin,
+.legacy-music {
+  padding: 0 14px;
+}
+.stdin summary,
+.legacy-music summary {
+  padding: 13px 2px;
+  cursor: pointer;
+  font-weight: 600;
+}
+.output-card {
+  margin-top: 14px;
+}
+#output {
+  min-height: 180px;
+}
+.note {
+  padding: 0 2px;
+}
+button:focus-visible,
+a:focus-visible,
+textarea:focus-visible,
+summary:focus-visible {
+  outline: 3px solid color-mix(in srgb, var(--accent) 70%, transparent);
+  outline-offset: 2px;
+}
+@media (max-width: 720px) {
+  main {
+    width: min(100% - 22px, 1040px);
+    padding: 16px 0 calc(24px + env(safe-area-inset-bottom, 0px));
+  }
+  .intro {
+    margin-top: 42px;
+    padding: 14px;
+    border-radius: 16px;
+  }
+  .card,
+  .stdin,
+  .legacy-music {
+    border-radius: 16px;
+  }
+  #code {
+    height: 300px;
+    min-height: 240px;
+    font-size: 14px;
+  }
+  #runBtn {
+    flex-basis: 100%;
+  }
+}
+@media (max-width: 480px) {
+  main {
+    width: calc(100% - 18px);
+    padding-top: 12px;
+  }
+  .toolbar {
+    gap: 7px;
+  }
+  .toolbar .secondary {
+    flex: 1 1 auto;
+  }
+  #langBtn {
+    right: 10px !important;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    scroll-behavior: auto !important;
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
+  }
+}
+</style>
   <style id="m3-unified">button,.btn{border-radius:9999px!important;min-height:40px;padding:10px 18px;font-weight:600;letter-spacing:.02em;transition:filter .15s,transform .1s,box-shadow .15s}button:hover,.btn:hover{filter:brightness(1.08)}button:active,.btn:active{transform:scale(.97)}button:focus-visible,.btn:focus-visible,a:focus-visible{outline:3px solid rgba(0,122,255,.55);outline-offset:2px}button:disabled{opacity:.5;filter:none;transform:none}.secondary{background:rgba(120,120,160,.20)!important}#keyboardRow button{padding:6px 0;min-height:56px;border-radius:16px!important}</style></head>
   <body><button id="langBtn" style="position:fixed;top:10px;right:10px;z-index:99;padding:8px 14px;border-radius:20px;border:1px solid #888;background:#fff;color:#111">EN</button>
     <main>
