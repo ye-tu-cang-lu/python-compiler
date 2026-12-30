@@ -941,8 +941,8 @@ function setBtn(){var b=document.getElementById("singBtn");if(!b)return;
  else{b.textContent="🎤 播放";b.setAttribute("aria-label","播放");}}
 window.__singSM={get state(){return state},get runId(){return runId},
  start:function(){runId++;clearAll();state="playing";setBtn();return runId;},
- pause:function(){state="paused";try{speechSynthesis.pause()}catch(e){}setBtn();},
- resume:function(){state="playing";try{speechSynthesis.resume()}catch(e){}setBtn();},
+ pause:function(){state="paused";try{speechSynthesis.pause()}catch(e){}try{if(window.__audioCtx&&window.__audioCtx.state==="running")window.__audioCtx.suspend();}catch(e){}setBtn();},
+ resume:function(){state="playing";try{speechSynthesis.resume()}catch(e){}try{if(window.__audioCtx&&window.__audioCtx.state==="suspended")window.__audioCtx.resume();}catch(e){}setBtn();},
  stop:function(){runId++;clearAll();state="stopped";setBtn();},
  finish:function(id){if(id===runId){state="stopped";timers=[];setBtn();}},
  track:function(t){timers.push(t);}};
