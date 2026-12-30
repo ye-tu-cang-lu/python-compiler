@@ -1,9 +1,33 @@
-const CACHE='py-compiler-v3';
-self.addEventListener('install',e=>{self.skipWaiting()});
-self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k.startsWith('py-compiler-')&&k!==CACHE).map(k=>caches.delete(k)))).then(()=>clients.claim()))});
-self.addEventListener('fetch',e=>{
-  e.respondWith(fetch(e.request).then(res=>{
-    if(res.ok){const copy=res.clone();caches.open(CACHE).then(c=>c.put(e.request,copy));}
-    return res;
-  }).catch(()=>caches.match(e.request)));
+const CACHE = "py-compiler-v4";
+
+self.addEventListener("install", event => {
+  event.waitUntil(self.skipWaiting());
+});
+
+self.addEventListener("activate", event => {
+  event.waitUntil(
+    caches.keys()
+      .then(keys => Promise.all(keys
+        .filter(key => key.startsWith("py-compiler-") && key !== CACHE)
+        .map(key => caches.delete(key))))
+      .then(() => self.clients.claim())
+  );
+});
+
+self.addEventListener("fetch", event => {
+  const request = event.request;
+  if (request.method !== "GET") return;
+
+  event.respondWith(
+    caches.match(request).then(cached => {
+      if (cached) return cached;
+      return fetch(request).then(response => {
+        if (response.ok || response.type === "opaque") {
+          const copy = response.clone();
+          caches.open(CACHE).then(cache => cache.put(request, copy).catch(() => {}));
+        }
+        return response;
+      }).catch(() => caches.match(request).then(cached => cached || Response.error()));
+    })
+  );
 });
