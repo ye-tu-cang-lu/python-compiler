@@ -971,7 +971,7 @@ status.style.cssText="font-size:13px;opacity:.85;margin-top:6px;line-height:1.5"
 status.textContent="🎼 可选乐谱图片/PDF：印刷简谱、清晰五线谱较好；手写/复杂总谱不准。首次识别需联网下载识别库。";
 label.parentElement.appendChild(status);
 function say(m){status.textContent=m;var s=document.getElementById("styleInfo");if(s)s.textContent=m;}
-function loadScript(src){return new Promise(function(res,rej){var sc=document.createElement("script");sc.src=src;sc.onload=res;sc.onerror=function(){rej(new Error("load fail "+src));};document.head.appendChild(sc);});}
+function loadScript(src){window.__pyCompilerScriptLoads=window.__pyCompilerScriptLoads||{};if(window.__pyCompilerScriptLoads[src])return window.__pyCompilerScriptLoads[src];var task=new Promise(function(res,rej){var sc=document.createElement("script");sc.src=src;sc.onload=function(){res();};sc.onerror=function(){delete window.__pyCompilerScriptLoads[src];rej(new Error("load fail "+src));};document.head.appendChild(sc);});window.__pyCompilerScriptLoads[src]=task;return task;}
 function fileToCanvases(file){
   if(file.type==="application/pdf"||/\.pdf$/i.test(file.name)){
     say("🎼 正在加载 PDF 库（首次需联网）…");
@@ -981,7 +981,7 @@ function fileToCanvases(file){
     }).then(function(buf){return pdfjsLib.getDocument({data:buf}).promise;}).then(function(pdf){
       var n=Math.min(pdf.numPages,3),chain=Promise.resolve(),out=[];
       for(var i=1;i<=n;i++)(function(pn){chain=chain.then(function(){return pdf.getPage(pn);}).then(function(page){
-        var vp=page.getViewport({scale:2});var c=document.createElement("canvas");
+        var base=page.getViewport({scale:1}),scale=Math.min(2,2400/Math.max(base.width,base.height)),vp=page.getViewport({scale:scale});var c=document.createElement("canvas");
         c.width=vp.width;c.height=vp.height;
         return page.render({canvasContext:c.getContext("2d"),viewport:vp}).promise.then(function(){out.push(c);});
       });})(i);
@@ -1065,6 +1065,9 @@ function ocr(canvases){
 }
 document.getElementById("scoreInput").addEventListener("change",function(){
   var file=this.files[0];this.value="";if(!file)return;
+  var isPdf=file.type==="application/pdf"||/\\.pdf$/i.test(file.name),isImage=file.type.indexOf("image/")===0||/\\.(png|jpe?g|webp|bmp|gif)$/i.test(file.name);
+  if(!isPdf&&!isImage){say("🎼 文件格式不支持，请选择图片或 PDF。");return;}
+  if(file.size>20*1024*1024){say("🎼 文件超过 20 MB，请压缩图片或 PDF 后重试。");return;}
   say("🎼 读取乐谱中…");
   fileToCanvases(file).then(function(canvases){
     var staff=[];
