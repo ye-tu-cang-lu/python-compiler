@@ -1,4 +1,4 @@
-const CACHE = "py-compiler-v4";
+const CACHE = "py-compiler-v5";
 
 self.addEventListener("install", event => {
   event.waitUntil(self.skipWaiting());
