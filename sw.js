@@ -1,7 +1,11 @@
-const CACHE = "py-compiler-v5";
+const CACHE = "py-compiler-v6";
 
 self.addEventListener("install", event => {
-  event.waitUntil(self.skipWaiting());
+  event.waitUntil(
+    caches.open(CACHE)
+      .then(cache => cache.addAll(["./index.html", "./legacy-music.js"]))
+      .then(() => self.skipWaiting())
+  );
 });
 
 self.addEventListener("activate", event => {
