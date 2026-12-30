@@ -101,6 +101,12 @@
       @media (prefers-reduced-motion: reduce) {
         .status.loading .dot { animation: none; }
       }
+      .legacy-music{margin:0 0 14px;border:1px solid var(--border);border-radius:14px;background:var(--surface);padding:0 14px}
+      .legacy-music>summary{min-height:48px;display:flex;align-items:center;gap:8px;font-weight:650;cursor:pointer}
+      .legacy-note{margin:0 0 10px;color:var(--muted);font-size:13px;line-height:1.6}
+      .music-links{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px}
+      .music-links a{display:inline-flex;align-items:center;min-height:38px;padding:8px 12px;border:1px solid var(--border);border-radius:999px;color:var(--accent);text-decoration:none;font-size:13px}
+      .music-links a:focus-visible{outline:3px solid rgba(0,122,255,.45);outline-offset:2px}
       .examples {
         display: flex;
         flex-wrap: wrap;
@@ -340,11 +346,19 @@
         <button type="button" class="secondary" id="retryBtn">重新加载</button>
       </div>
 
-      <section class="card">
-        <div class="card-head"><span>歌词创作（歌词写在上面的代码框）</span></div>
-        <div class="toolbar"><label class="secondary" style="display:inline-block;padding:10px 14px;border-radius:10px;border:1px solid #888;cursor:pointer">🖼 选图片<input type="file" id="imgInput" accept="image/*" style="display:none"></label><button type="button" class="secondary" id="thinkBtn">🧠 思考</button><button type="button" class="secondary" id="genSongBtn">✨ 根据提示创作歌词和曲调</button></div>
-        <div class="toolbar"><button type="button" class="secondary" id="stopBtn">⏹ 停止</button><button type="button" id="singBtn">🎤 唱出来（随机唱腔）</button><button type="button" class="secondary" id="saveSongBtn">保存歌曲</button><button type="button" class="secondary" id="exportBtn">导出歌曲</button><button type="button" class="secondary" id="recBtn">🎙 录我的声音</button><button type="button" class="secondary" id="myVoiceBtn">用我的声音唱</button><div id="styleInfo" style="text-align:center;opacity:.75;margin-top:6px"></div></div>
-      </section>
+      <details class="legacy-music">
+        <summary>旧版音乐创作工具（兼容保留，暂不删除）</summary>
+        <p class="legacy-note">这些功能暂时保留在本页，避免影响旧脚本和已有工作流。日常音乐创作请优先使用独立工具：</p>
+        <nav class="music-links" aria-label="音乐工具入口">
+          <a href="https://ye-tu-cang-lu.github.io/music-box/">七音阶音乐盒：简谱、曲谱识别与播放</a>
+          <a href="https://ye-tu-cang-lu.github.io/pinyin-singing-lab/">拼音唱词实验室：歌词对齐与歌声合成</a>
+        </nav>
+        <section class="card">
+          <div class="card-head"><span>旧版歌词创作（歌词写在上面的代码框）</span></div>
+          <div class="toolbar"><label class="secondary" style="display:inline-block;padding:10px 14px;border-radius:10px;border:1px solid #888;cursor:pointer">🖼 选图片<input type="file" id="imgInput" accept="image/*" style="display:none"></label><button type="button" class="secondary" id="thinkBtn">🧠 思考</button><button type="button" class="secondary" id="genSongBtn">✨ 根据提示创作歌词和曲调</button></div>
+          <div class="toolbar"><button type="button" class="secondary" id="stopBtn">⏹ 停止</button><button type="button" id="singBtn">🎤 唱出来（随机唱腔）</button><button type="button" class="secondary" id="saveSongBtn">保存歌曲</button><button type="button" class="secondary" id="exportBtn">导出歌曲</button><button type="button" class="secondary" id="recBtn">🎙 录我的声音</button><button type="button" class="secondary" id="myVoiceBtn">用我的声音唱</button><div id="styleInfo" style="text-align:center;opacity:.75;margin-top:6px"></div></div>
+        </section>
+      </details>
 
       <details class="stdin">
         <summary>输入数据（代码里用 input() 时填这里）</summary>
