@@ -29,7 +29,7 @@ function makeWriter(cls) {
       outBuf += text;
       // Flush synchronously on newline/CR or large chunks: timers cannot fire
       // while Python blocks this thread (e.g. time.sleep in a clock loop).
-      if (/[\n\r]/.test(text) || outBuf.length > 4096) flushOut();
+      if (/[\n\r\f\x1b]/.test(text) || outBuf.length > 4096) flushOut();
       else if (!outTimer) outTimer = setTimeout(flushOut, 100);
       return buf.length;
     }

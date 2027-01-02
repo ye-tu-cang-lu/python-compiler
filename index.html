@@ -605,13 +605,29 @@ footer{white-space:nowrap}
           }
         }
 
+        var CLEAR_RE = /(?:\x1b\[[0-9;]*[JH]|\f)+/;
         function appendOutput(text, cls) {
           if (!text) return;
-          if (outputCharsThisRun > 500000) return;
+          if (outputCharsThisRun > 500000 && !CLEAR_RE.test(text)) return;
           if (!hasOutput) {
             outputEl.textContent = "";
             hasOutput = true;
           }
+          // Clear-screen sequences (ESC[2J, ESC[H, form feed) wipe the output
+          // in place so clock-style programs redraw instead of scrolling.
+          var chunks = text.split(CLEAR_RE);
+          for (var c = 0; c < chunks.length; c++) {
+            if (c > 0) {
+              outputEl.textContent = "";
+              outputCharsThisRun = 0;
+            }
+            appendChunk(chunks[c].replace(/\x1b\[[0-9;]*[A-Za-z]/g, ""), cls);
+          }
+          outputEl.scrollTop = outputEl.scrollHeight;
+        }
+
+        function appendChunk(text, cls) {
+          if (!text) return;
           var parts = text.split("\r");
           for (var k = 0; k < parts.length; k++) {
             if (k > 0) removeLastLine();

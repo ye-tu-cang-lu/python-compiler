@@ -1,4 +1,4 @@
-const CACHE = "py-compiler-v18";
+const CACHE = "py-compiler-v19";
 
 self.addEventListener("install", event => {
   event.waitUntil(
