@@ -501,6 +501,7 @@ footer{white-space:nowrap}
 
       <div class="toolbar">
         <button type="button" id="runBtn" disabled>▶ 运行</button>
+        <button type="button" class="secondary" id="stopRunBtn" disabled>⏹ 停止</button>
         <button type="button" class="secondary" id="copyCodeBtn">复制代码</button>
         <button type="button" class="secondary" id="clearCodeBtn">清空代码</button>
         <button type="button" class="secondary" id="retryBtn">重新加载</button>
@@ -543,11 +544,9 @@ footer{white-space:nowrap}
     <div id="toast" role="status" aria-live="polite"></div>
 
     <script src="./legacy-music.js"></script>
-    <script src="https://cdn.jsdelivr.net/pyodide/v0.26.4/full/pyodide.js"></script>
-    <script>
+        <script>
       (function () {
         "use strict";
-        var INDEX_URL = "https://cdn.jsdelivr.net/pyodide/v0.26.4/full/";
         var EXAMPLES = {
           mnist: 'from numpy import*\nX=random.rand(28,28)\nd=gradient\np=argmin([*b"+0GZe1hI-YUmra./_J&UyWxx=xq3f+2_e|#p&fw&0 &SsG-R.b%]Ho@9P"]**c_[11:21]@\nfft.irfftn(X*d(d(X))).T[:,:3].flat[:57])\nprint(p)',
           hello: 'print("你好，世界！")\nprint("这是 Python 在你的手机上运行的结果。")',
@@ -567,14 +566,16 @@ footer{white-space:nowrap}
         var retryBtn = document.getElementById("retryBtn");
         var toastEl = document.getElementById("toast");
 
-        var pyodide = null;
+        var worker = null;
+        var runStart = 0;
+        var stopRunBtn = document.getElementById("stopRunBtn");
         var ready = false;
         var running = false;
         var stdinQueue = [];
         var outputCharsThisRun = 0;
         var hasOutput = false;
         var toastTimer = null;
-        var decoder = new TextDecoder("utf-8");
+        
 
         function toast(msg) {
           toastEl.textContent = msg;
@@ -594,27 +595,34 @@ footer{white-space:nowrap}
           codeMeta.textContent = lines + " 行 · " + v.length + " 字符";
         }
 
+        function removeLastLine() {
+          while (outputEl.lastChild) {
+            var node = outputEl.lastChild;
+            var t = node.textContent;
+            var i = t.lastIndexOf("\n");
+            if (i >= 0) { node.textContent = t.slice(0, i + 1); return; }
+            outputEl.removeChild(node);
+          }
+        }
+
         function appendOutput(text, cls) {
           if (!text) return;
+          if (outputCharsThisRun > 500000) return;
           if (!hasOutput) {
             outputEl.textContent = "";
             hasOutput = true;
           }
-          var span = document.createElement("span");
-          if (cls) span.className = cls;
-          span.textContent = text;
-          outputEl.appendChild(span);
-          outputCharsThisRun += text.length;
+          var parts = text.split("\r");
+          for (var k = 0; k < parts.length; k++) {
+            if (k > 0) removeLastLine();
+            if (!parts[k]) continue;
+            var span = document.createElement("span");
+            if (cls) span.className = cls;
+            span.textContent = parts[k];
+            outputEl.appendChild(span);
+            outputCharsThisRun += parts[k].length;
+          }
           outputEl.scrollTop = outputEl.scrollHeight;
-        }
-
-        function makeWriter(cls) {
-          return {
-            write: function (buf) {
-              appendOutput(decoder.decode(buf, { stream: true }), cls);
-              return buf.length;
-            }
-          };
         }
 
         function copyText(text, okMsg) {
@@ -637,88 +645,21 @@ footer{white-space:nowrap}
           }
         }
 
-        async function init() {
-          try {
-            if (typeof loadPyodide !== "function") {
-              throw new Error("Python 运行环境没能下载下来，请检查网络后点「重新加载」。");
-            }
-            setStatus("loading", "正在加载 Python…");
-            pyodide = await loadPyodide({ indexURL: INDEX_URL });
-            pyodide.setStdout(makeWriter(""));
-            pyodide.setStderr(makeWriter("err"));
-            pyodide.setStdin({
-              stdin: function () {
-                return stdinQueue.length ? stdinQueue.shift() : null;
-              }
-            });
-            setStatus("loading", "正在加载 numpy 和画图库…");
-            await pyodide.loadPackage(["numpy","matplotlib"]);
-            await pyodide.runPythonAsync("import matplotlib; matplotlib.use('Agg'); import matplotlib.pyplot as _p; _p.show=lambda *a,**k: None");
-            window.__audioCtx = null;
-            pyodide.globals.set("play_tone", function(freq, dur) {
-              dur = dur || 0.5;
-              if (!window.__audioCtx) window.__audioCtx = new (window.AudioContext||window.webkitAudioContext)();
-              var ctx = window.__audioCtx, t = ctx.currentTime + (window.__nextTone||0);
-              if (t < ctx.currentTime) t = ctx.currentTime;
-              var o = ctx.createOscillator(), g = ctx.createGain();
-              o.frequency.value = freq; o.type = "sine";
-              g.gain.setValueAtTime(0.25, t); g.gain.exponentialRampToValueAtTime(0.001, t+dur);
-              o.connect(g); g.connect(ctx.destination); o.start(t); o.stop(t+dur);
-              window.__nextTone = (t - ctx.currentTime) + dur;
-            });
-            pyodide.globals.set("speak", function(text) {
-              try { var u=new SpeechSynthesisUtterance(text); u.lang="zh-CN"; u.rate=0.95; speechSynthesis.speak(u); } catch(e){}
-            });
-            ready = true;
-            runBtn.disabled = false;
-            runBtn.textContent = "▶ 运行";
-            setStatus("ready", "就绪，可以运行");
-            if (!hasOutput) {
-              outputEl.innerHTML = "";
-              var s = document.createElement("span");
-              s.className = "placeholder";
-              s.textContent = "准备好了，点上面的绿色「运行」按钮。";
-              outputEl.appendChild(s);
-            }
-          } catch (err) {
-            ready = false;
-            runBtn.disabled = true;
-            retryBtn.style.display = "block";
-            setStatus("error", "加载失败");
-            appendOutput("加载失败：" + (err && err.message ? err.message : String(err)) + "\n请检查网络连接，然后点「重新加载」。\n", "err");
-          }
+        function playTone(freq, dur) {
+          dur = dur || 0.5;
+          if (!window.__audioCtx) window.__audioCtx = new (window.AudioContext||window.webkitAudioContext)();
+          var ctx = window.__audioCtx, t = ctx.currentTime + (window.__nextTone||0);
+          if (t < ctx.currentTime) t = ctx.currentTime;
+          var o = ctx.createOscillator(), g = ctx.createGain();
+          o.frequency.value = freq; o.type = "sine";
+          g.gain.setValueAtTime(0.25, t); g.gain.exponentialRampToValueAtTime(0.001, t+dur);
+          o.connect(g); g.connect(ctx.destination); o.start(t); o.stop(t+dur);
+          window.__nextTone = (t - ctx.currentTime) + dur;
         }
 
-        async function run() {
-          if (!ready || running) return;
-          var code = codeEl.value;
-          if (!code.trim()) {
-            toast("代码是空的，先写点什么吧");
-            codeEl.focus();
-            return;
-          }
-          running = true;
-          outputEl.innerHTML = ""; var _f=document.getElementById("figures"); if(_f) _f.innerHTML="";
-          runBtn.disabled = true;
-          runBtn.textContent = "运行中…";
-          setStatus("loading", "运行中…");
-          stdinQueue = stdinEl.value === "" ? [] : stdinEl.value.split("\n");
-          outputCharsThisRun = 0;
-          var now = new Date();
-          var hh = String(now.getHours()).padStart(2, "0");
-          var mm = String(now.getMinutes()).padStart(2, "0");
-          var ss = String(now.getSeconds()).padStart(2, "0");
-          appendOutput("—— 运行 " + hh + ":" + mm + ":" + ss + " ——\n", "runmark");
-          outputCharsThisRun = 0;
-          outputCard.scrollIntoView({ block: "nearest", behavior: "smooth" });
-          var start = performance.now();
-          var failed = false;
-          try {
-            await pyodide.runPythonAsync(code);
-          } catch (err) {
-            failed = true;
-            var msg = err && err.message ? err.message : String(err);
-                        var zh = msg
+        function finishRun(failed, errMsg, figs) {
+          if (failed && errMsg) {
+            var zh = errMsg
               .replace(/NameError: name '([^']+)' is not defined/g, "名字错误：'$1' 还没有定义，先给它赋值")
               .replace(/SyntaxError: invalid syntax/g, "语法错误：这行写法不对，检查括号和冒号")
               .replace(/IndentationError:.*/g, "缩进错误：每行前面的空格要对齐")
@@ -729,36 +670,20 @@ footer{white-space:nowrap}
               .replace(/ModuleNotFoundError: No module named '([^']+)'/g, "没有这个库：'$1'");
             appendOutput(zh.replace(/\s+$/, "") + "\n", "err");
           }
-          try {
-            var imgs = await pyodide.runPythonAsync(`
-import io, base64
-_out=[]
-try:
-    import matplotlib
-    matplotlib.use("Agg")
-    import matplotlib.pyplot as _plt
-    for _n in _plt.get_fignums():
-        _f=_plt.figure(_n); _b=io.BytesIO(); _f.savefig(_b,format="png",dpi=110,bbox_inches="tight")
-        _out.append(base64.b64encode(_b.getvalue()).decode())
-    _plt.close("all")
-except Exception:
-    pass
-_out`);
-            var arr = imgs.toJs(); imgs.destroy();
-            var figEl = document.getElementById("figures");
-            if (arr.length > 1) {
-              var im=document.createElement("img"); im.style.maxWidth="100%"; im.style.display="block"; im.style.margin="10px auto"; figEl.appendChild(im);
-              var fi=0; im.src="data:image/png;base64,"+arr[0];
-              var timer=setInterval(function(){ fi=(fi+1)%arr.length; im.src="data:image/png;base64,"+arr[fi]; },1000);
-              im.title="点击暂停/继续"; im.style.cursor="pointer";
-              im.addEventListener("click",function(){ if(timer){clearInterval(timer);timer=null;} else {timer=setInterval(function(){ fi=(fi+1)%arr.length; im.src="data:image/png;base64,"+arr[fi]; },1000);} });
-              var cap=document.createElement("div"); cap.textContent="动画 "+arr.length+" 帧，点击暂停/继续"; cap.style.textAlign="center"; cap.style.opacity=".7"; figEl.appendChild(cap);
-            } else {
-              arr.forEach(function(b64){ var im2=document.createElement("img"); im2.src="data:image/png;base64,"+b64; im2.style.maxWidth="100%"; im2.style.display="block"; im2.style.margin="10px auto"; figEl.appendChild(im2); });
-            }
-            if (arr.length) outputCharsThisRun += 1;
-          } catch(e) {}
-          var secs = ((performance.now() - start) / 1000).toFixed(2);
+          var arr = figs || [];
+          var figEl = document.getElementById("figures");
+          if (arr.length > 1) {
+            var im=document.createElement("img"); im.style.maxWidth="100%"; im.style.display="block"; im.style.margin="10px auto"; figEl.appendChild(im);
+            var fi=0; im.src="data:image/png;base64,"+arr[0];
+            var timer=setInterval(function(){ fi=(fi+1)%arr.length; im.src="data:image/png;base64,"+arr[fi]; },1000);
+            im.title="点击暂停/继续"; im.style.cursor="pointer";
+            im.addEventListener("click",function(){ if(timer){clearInterval(timer);timer=null;} else {timer=setInterval(function(){ fi=(fi+1)%arr.length; im.src="data:image/png;base64,"+arr[fi]; },1000);} });
+            var cap=document.createElement("div"); cap.textContent="动画 "+arr.length+" 帧，点击暂停/继续"; cap.style.textAlign="center"; cap.style.opacity=".7"; figEl.appendChild(cap);
+          } else {
+            arr.forEach(function(b64){ var im2=document.createElement("img"); im2.src="data:image/png;base64,"+b64; im2.style.maxWidth="100%"; im2.style.display="block"; im2.style.margin="10px auto"; figEl.appendChild(im2); });
+          }
+          if (arr.length) outputCharsThisRun += 1;
+          var secs = ((performance.now() - runStart) / 1000).toFixed(2);
           if (!failed && outputCharsThisRun === 0) {
             appendOutput("（运行完成，没有输出）\n", "dim");
           }
@@ -766,7 +691,97 @@ _out`);
           running = false;
           runBtn.disabled = false;
           runBtn.textContent = "▶ 运行";
+          stopRunBtn.disabled = true;
           setStatus("ready", "就绪，可以运行");
+        }
+
+        function startWorker() {
+          ready = false;
+          worker = new Worker("./py-worker.js");
+          worker.onmessage = function (e) {
+            var msg = e.data || {};
+            if (msg.type === "status") {
+              setStatus(msg.kind, msg.text);
+            } else if (msg.type === "ready") {
+              ready = true;
+              if (!running) {
+                runBtn.disabled = false;
+                runBtn.textContent = "▶ 运行";
+                setStatus("ready", "就绪，可以运行");
+              }
+              if (!hasOutput) {
+                outputEl.innerHTML = "";
+                var sp = document.createElement("span");
+                sp.className = "placeholder";
+                sp.textContent = "准备好了，点上面的绿色「运行」按钮。";
+                outputEl.appendChild(sp);
+              }
+            } else if (msg.type === "init-error") {
+              ready = false;
+              runBtn.disabled = true;
+              retryBtn.style.display = "block";
+              setStatus("error", "加载失败");
+              appendOutput("加载失败：" + msg.message + "\n请检查网络连接，然后点「重新加载」。\n", "err");
+            } else if (msg.type === "out") {
+              appendOutput(msg.text, msg.cls);
+            } else if (msg.type === "tone") {
+              playTone(msg.freq, msg.dur);
+            } else if (msg.type === "speak") {
+              try { var u=new SpeechSynthesisUtterance(msg.text); u.lang="zh-CN"; u.rate=0.95; speechSynthesis.speak(u); } catch(err){}
+            } else if (msg.type === "done") {
+              finishRun(msg.failed, msg.message, msg.figures);
+            }
+          };
+          worker.onerror = function (err) {
+            if (!ready) {
+              setStatus("error", "加载失败");
+              appendOutput("加载失败：Python 运行环境没能下载下来，请检查网络后点「重新加载」。\n", "err");
+              retryBtn.style.display = "block";
+            }
+          };
+          worker.postMessage({ type: "init" });
+        }
+
+        function init() { startWorker(); }
+
+        function stopRun() {
+          if (!running || !worker) return;
+          worker.terminate();
+          running = false;
+          stopRunBtn.disabled = true;
+          runBtn.disabled = true;
+          runBtn.textContent = "▶ 运行";
+          appendOutput("\n—— 已停止，正在重新加载 Python（变量已清空）——\n\n", "dim");
+          setStatus("loading", "正在加载 Python…");
+          startWorker();
+        }
+
+        function run() {
+          if (!ready || running) return;
+          var code = codeEl.value;
+          if (!code.trim()) {
+            toast("代码是空的，先写点什么吧");
+            codeEl.focus();
+            return;
+          }
+          running = true;
+          outputEl.innerHTML = ""; var _f=document.getElementById("figures"); if(_f) _f.innerHTML="";
+          hasOutput = false;
+          runBtn.disabled = true;
+          runBtn.textContent = "运行中…";
+          stopRunBtn.disabled = false;
+          setStatus("loading", "运行中…");
+          stdinQueue = stdinEl.value === "" ? [] : stdinEl.value.split("\n");
+          outputCharsThisRun = 0;
+          var now = new Date();
+          var hh = String(now.getHours()).padStart(2, "0");
+          var mm = String(now.getMinutes()).padStart(2, "0");
+          var ss = String(now.getSeconds()).padStart(2, "0");
+          appendOutput("—— 运行 " + hh + ":" + mm + ":" + ss + " ——\n", "runmark");
+          outputCharsThisRun = 0;
+          outputCard.scrollIntoView({ block: "nearest", behavior: "smooth" });
+          runStart = performance.now();
+          worker.postMessage({ type: "run", code: code, stdin: stdinQueue });
         }
 
         (function(){
@@ -1018,6 +1033,7 @@ _out`);
           if(bar) bar.appendChild(b);
         })();
         runBtn.addEventListener("click", run);
+        stopRunBtn.addEventListener("click", stopRun);
         retryBtn.addEventListener("click", function () { location.reload(); });
 
         document.getElementById("clearCodeBtn").addEventListener("click", function () {

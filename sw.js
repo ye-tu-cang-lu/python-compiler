@@ -1,9 +1,9 @@
-const CACHE = "py-compiler-v16";
+const CACHE = "py-compiler-v17";
 
 self.addEventListener("install", event => {
   event.waitUntil(
     caches.open(CACHE)
-      .then(cache => cache.addAll(["./index.html", "./legacy-music.js", "./manifest.json", "./favicon.svg"]))
+      .then(cache => cache.addAll(["./index.html", "./legacy-music.js", "./py-worker.js", "./manifest.json", "./favicon.svg"]))
       .then(() => self.skipWaiting())
   );
 });
